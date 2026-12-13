@@ -66,7 +66,7 @@
     }
     /* 下部安全領域対応（モバイル時のみ下部余白） */
     .pb-safe {
-      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     }
     @media (min-width: 900px) {
       .pb-safe {
@@ -477,7 +477,7 @@
             <p class="text-xs text-slate-500 mt-0.5">「amazon」「フードウェイ」選択時は店名やカテゴリを自動補完します</p>
           </div>
           <div class="flex gap-2">
-            <input type="text" id="setting-new-tag" placeholder="新しいタグ名（例：楽天、ドラッグストア）"
+            <input type="text" id="setting-new-tag" placeholder="新しいタグ名（例：楽天、コンビニ）"
               class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
             <button type="button" id="btn-add-setting-tag" class="px-4 py-2 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-bold shrink-0 transition">
               + 追加
@@ -553,6 +553,12 @@
             </summary>
             <div class="px-3.5 pb-3 pt-1 text-xs text-slate-600 space-y-2 border-t border-slate-200/60 leading-relaxed">
               <p><strong>1.</strong> Google AI Studio（aistudio.google.com）にGoogleアカウントでログインします。</p>
+              <p><strong>2.</strong> 画面左の「Get API key」から「Create API key」を押し、英数字のキーをコピーします。</p>
+              <p><strong>3.</strong> 上の入力欄に貼り付けて「APIキーを保存」を押すと、自動的にAI高精度モードへ切り替わります。</p>
+            </div>
+          </details>
+        </div>
+
         <!-- スマホ・PCでの使い方＆アプリ化ガイド -->
         <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-2.5">
           <h2 class="text-sm font-bold text-slate-800">📱💻 スマホ・PCでの使い方（v1.0）</h2>
@@ -613,6 +619,26 @@
       </div>
     </nav>
 
+  </div>
+
+  <!-- =====================================================================
+       新規タグ追加モーダル
+       ===================================================================== -->
+  <div id="modal-add-tag" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[360px] p-5 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">新しいタグを追加</h3>
+      <form id="quick-tag-form" class="space-y-3">
+        <div>
+          <label for="quick-tag-input" class="block text-xs font-bold text-slate-600 mb-1">タグ名</label>
+          <input type="text" id="quick-tag-input" placeholder="例：楽天、PayPay、薬局" required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btn-cancel-quick-tag" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">追加して選択</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- =====================================================================
@@ -795,9 +821,9 @@
       fixedCosts: [],
       fixedAppliedLog: {},
       monthlyIncome: 310000,
-      monthlyIncomes: {}, // { '2026-12': 310000 } のように月別保存
+      monthlyIncomes: {},
       apiKey: '',
-      currentImageFile: null // 再解析用の画像保持
+      currentImageFile: null
     };
 
     let confirmAction = null;
@@ -819,6 +845,16 @@
     };
 
     const getMonthKey = (y, m) => `${y}-${pad2(m)}`;
+
+    const escapeHtml = (str) => {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    };
 
     const showToast = (msg) => {
       const el = document.getElementById('toast');
@@ -877,9 +913,7 @@
         const savedTags = localStorage.getItem(KEYS.TAGS);
         if (savedTags) {
           const parsedTags = JSON.parse(savedTags);
-          // amazon と フードウェイ が常に含まれるよう保証
-          const merged = [...new Set(['amazon', 'フードウェイ', ...parsedTags])];
-          state.tags = merged;
+          state.tags = [...new Set(['amazon', 'フードウェイ', ...parsedTags])];
         } else {
           state.tags = [...DEFAULT_TAGS];
         }
@@ -897,7 +931,6 @@
     const saveMonthlyIncomes = () => localStorage.setItem(KEYS.MONTHLY_INCOMES, JSON.stringify(state.monthlyIncomes));
     const saveTags = () => localStorage.setItem(KEYS.TAGS, JSON.stringify(state.tags));
 
-    // 指定した年月の手取り収入を取得（未設定ならnull）
     const getIncomeForMonth = (y, m) => {
       const mk = getMonthKey(y, m);
       if (Object.prototype.hasOwnProperty.call(state.monthlyIncomes, mk)) {
@@ -906,7 +939,6 @@
       return null;
     };
 
-    // 指定した年月の手取り収入を保存
     const setIncomeForMonth = (y, m, val) => {
       const mk = getMonthKey(y, m);
       if (val === '' || val === null || val === undefined) {
@@ -917,7 +949,6 @@
       saveMonthlyIncomes();
     };
 
-    // 前月の年月キーと金額を取得
     const getPrevMonthInfo = (y, m) => {
       let py = y;
       let pm = m - 1;
@@ -937,11 +968,12 @@
       state.fixedCosts.forEach(fc => {
         if (fc.enabled && !appliedIds.has(fc.id)) {
           state.expenses.push({
-            id: `exp_fix_${mk}_${fc.id}_${Date.now()}`,
+            id: `exp_fix_${mk}_${fc.id}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             date: `${mk}-01`,
             amount: Number(fc.amount) || 0,
             category: fc.category,
             store: fc.name,
+            tag: '',
             isFixed: true,
             fixedId: fc.id,
             createdAt: Date.now()
@@ -959,7 +991,7 @@
     };
 
     // =========================================================================
-    // 5. レシート・PayPayスクショ解析エンジン（モードA: ローカルOCR / モードB: Gemini API）
+    // 5. レシート・PayPayスクショ解析エンジン
     // =========================================================================
     const prepareImage = (file, maxDim = 1280) => {
       return new Promise((resolve, reject) => {
@@ -1000,7 +1032,7 @@
 
     const guessCategoryFromText = (text) => {
       const t = (text || '').toLowerCase();
-      if (/スーパー|イオン|マックスバリュ|西友|ライフ|業務スーパー|セブン|ローソン|ファミマ|ファミリーマート|ミニストップ|マクドナルド|すき家|吉野家|松屋|スタバ|スターバックス|カフェ|弁当|パン|食|ラーメン|寿司|牛丼|uber|出前/.test(t)) {
+      if (/スーパー|フードウェイ|イオン|マックスバリュ|西友|ライフ|業務スーパー|セブン|ローソン|ファミマ|ファミリーマート|ミニストップ|マクドナルド|すき家|吉野家|松屋|スタバ|スターバックス|カフェ|弁当|パン|食|ラーメン|寿司|牛丼|uber|出前/.test(t)) {
         return '食費';
       }
       if (/ドラッグ|マツキヨ|ウエルシア|ツルハ|スギ薬局|ダイソー|セリア|キャンドゥ|ニトリ|無印|ユニクロ|ホームセンター|電気|ガス|水道|薬局|病院|クリニック/.test(t)) {
@@ -1019,7 +1051,7 @@
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const fullText = lines.join('\n');
 
-      // 1. 日付抽出（YYYY/MM/DD または M月D日）
+      // 1. 日付抽出
       let extractedDate = getDateOffsetStr(0);
       const dateMatch = fullText.match(/(202[0-9])\s*[\/\-\.年]\s*(1[0-2]|0?[1-9])\s*[\/\-\.月]\s*(3[01]|[12][0-9]|0?[1-9])/);
       if (dateMatch) {
@@ -1058,7 +1090,7 @@
         }
       }
 
-      // 3. 店名・利用先抽出
+      // 3. 店名抽出
       let store = '';
       const paypayTarget = lines.findIndex(l => /利用先|支払い先/.test(l));
       if (paypayTarget !== -1 && lines[paypayTarget + 1]) {
@@ -1118,9 +1150,6 @@
       };
     };
 
-    /**
-     * 画像ファイル・Blobの共通解析フロー（ファイル選択・ドロップ・クリップボード貼付から呼ばれる）
-     */
     const processReceiptImage = async (fileOrBlob, labelName = 'スクリーンショット') => {
       if (!fileOrBlob) return;
       state.currentImageFile = fileOrBlob;
@@ -1137,7 +1166,6 @@
       try {
         const prepared = await prepareImage(fileOrBlob);
 
-        // プレビュー表示
         previewImg.src = prepared.dataUrl;
         document.getElementById('modal-image-full').src = prepared.dataUrl;
         previewName.textContent = fileOrBlob.name || `${labelName} (${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })})`;
@@ -1160,11 +1188,1146 @@
           const workerRes = await Tesseract.recognize(prepared.dataUrl, 'jpn+eng');
           result = parseLocalOcrText(workerRes.data.text || '');
         }
-// ... existing code ... -->
-      const currentMonthInc = getIncomeForMonth(state.year, state.month);
-      const income = currentMonthInc !== null ? currentMonthInc : (Number(state.monthlyIncome) || 0);
-      const maxVal = Math.max(income, ...months.map(x => x.sum), 100000) * 1.12;
-// ... existing code ... -->
+
+        if (result) {
+          if (result.date) document.getElementById('input-date').value = result.date;
+          if (result.store) document.getElementById('input-store').value = result.store;
+          if (result.amount && result.amount > 0) {
+            document.getElementById('input-amount').value = result.amount;
+          }
+          if (result.category) {
+            selectCategory(result.category);
+          }
+
+          // 店名にamazonやフードウェイが含まれていたらタグも自動選択
+          const lowerStore = (result.store || '').toLowerCase();
+          if (lowerStore.includes('amazon') || lowerStore.includes('アマゾン')) {
+            selectFormTag('amazon', false);
+          } else if (lowerStore.includes('フードウェイ')) {
+            selectFormTag('フードウェイ', false);
+          }
+
+          if (result.amount && result.amount > 0) {
+            showToast(`読取完了：${formatYen(result.amount)} を反映しました`);
+          } else {
+            showToast('画像は読込済みです。金額を手入力してください');
+          }
+        }
+      } catch (err) {
+        console.error('Receipt parse error:', err);
+        showToast('読取に失敗しました。手入力で登録してください');
+      } finally {
+        statusBox.classList.add('hidden');
+      }
+    };
+
+    // =========================================================================
+    // 6. UI更新・レンダリング関数
+    // =========================================================================
+    const switchTab = (tabName) => {
+      state.activeTab = tabName;
+      ['input', 'analytics', 'settings'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+      });
+
+      // PCナビゲーションスタイル
+      document.querySelectorAll('.nav-btn-pc').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === tabName;
+        btn.className = active
+          ? 'nav-btn-pc px-5 py-1.5 rounded-lg text-sm font-bold bg-white text-[#1a73e8] shadow-xs transition'
+          : 'nav-btn-pc px-5 py-1.5 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-800 transition';
+      });
+
+      // モバイルナビゲーションスタイル
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === tabName;
+        btn.className = active
+          ? 'nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[#1a73e8] font-bold transition'
+          : 'nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition';
+      });
+
+      renderAll();
+    };
+
+    const selectCategory = (catName) => {
+      state.selectedCategory = catName;
+      document.querySelectorAll('.cat-tile').forEach(btn => {
+        const isSelected = btn.getAttribute('data-cat') === catName;
+        btn.className = isSelected
+          ? 'cat-tile py-3 px-3 rounded-xl border-2 border-[#1a73e8] bg-blue-50/70 text-[#1a73e8] font-bold text-sm flex items-center justify-center gap-1.5 transition'
+          : 'cat-tile py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5 transition';
+      });
+    };
+
+    const selectFormTag = (tagName, autoFill = true) => {
+      state.selectedTag = (state.selectedTag === tagName) ? '' : tagName;
+
+      if (state.selectedTag && autoFill) {
+        const storeInput = document.getElementById('input-store');
+        if (state.selectedTag === 'amazon') {
+          if (!storeInput.value.trim()) storeInput.value = 'Amazon';
+        } else if (state.selectedTag === 'フードウェイ') {
+          if (!storeInput.value.trim()) storeInput.value = 'フードウェイ';
+          selectCategory('食費');
+        }
+      }
+      renderFormTags();
+    };
+
+    const renderFormTags = () => {
+      const container = document.getElementById('form-tag-chips');
+      if (!container) return;
+      container.innerHTML = '';
+
+      state.tags.forEach(tag => {
+        const isSelected = state.selectedTag === tag;
+        const isSpecialBrand = (tag === 'amazon' || tag === 'フードウェイ');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = `#${tag}`;
+        btn.className = isSelected
+          ? 'px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1a73e8] text-white shadow-xs transition'
+          : (isSpecialBrand
+            ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50/80 text-[#1a73e8] border border-blue-200 hover:bg-blue-100 transition'
+            : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition');
+
+        btn.addEventListener('click', () => selectFormTag(tag, true));
+        container.appendChild(btn);
+      });
+    };
+
+    const renderEditModalTags = () => {
+      const container = document.getElementById('edit-exp-tag-chips');
+      if (!container) return;
+      container.innerHTML = '';
+
+      state.tags.forEach(tag => {
+        const isSelected = state.editSelectedTag === tag;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = `#${tag}`;
+        btn.className = isSelected
+          ? 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#1a73e8] text-white transition'
+          : 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        btn.addEventListener('click', () => {
+          state.editSelectedTag = (state.editSelectedTag === tag) ? '' : tag;
+          renderEditModalTags();
+        });
+        container.appendChild(btn);
+      });
+    };
+
+    const updateModeBadges = () => {
+      const hasKey = Boolean(state.apiKey);
+      const dot = document.getElementById('header-mode-dot');
+      const text = document.getElementById('header-mode-text');
+      const setBadge = document.getElementById('setting-mode-badge');
+
+      if (hasKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-[#1a73e8]';
+        text.textContent = 'AI高精度モード';
+        if (setBadge) {
+          setBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-[#1a73e8]';
+          setBadge.textContent = 'AI高精度モード（Gemini）';
+        }
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = 'ローカルOCR';
+        if (setBadge) {
+          setBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700';
+          setBadge.textContent = 'ローカルOCR（通信なし）';
+        }
+      }
+    };
+
+    const getMonthlyExpenses = (y, m) => {
+      const prefix = getMonthKey(y, m);
+      return state.expenses.filter(e => e.date && e.date.startsWith(prefix));
+    };
+
+    const renderAll = () => {
+      ensureFixedCostsForMonth(state.year, state.month);
+
+      // 年月ラベル同期
+      document.querySelectorAll('.month-label').forEach(el => {
+        el.textContent = `${state.year}年${state.month}月`;
+      });
+
+      updateModeBadges();
+      renderFormTags();
+
+      // タグフィルターの選択肢更新
+      const tagFilterEl = document.getElementById('history-filter-tag');
+      if (tagFilterEl) {
+        const currentVal = tagFilterEl.value;
+        tagFilterEl.innerHTML = '<option value="all">全タグ</option>' +
+          state.tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
+        if ([...tagFilterEl.options].some(o => o.value === currentVal)) {
+          tagFilterEl.value = currentVal;
+        }
+      }
+
+      const monthItems = getMonthlyExpenses(state.year, state.month);
+      const totalExpense = monthItems.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const fixedExpense = monthItems.filter(e => e.isFixed).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+      // 当月の手取り収入表示と収支計算
+      const monthInc = getIncomeForMonth(state.year, state.month);
+      const prevInfo = getPrevMonthInfo(state.year, state.month);
+
+      const inputIncEl = document.getElementById('input-month-income');
+      const analyticsIncEl = document.getElementById('analytics-month-income-input');
+      if (document.activeElement !== inputIncEl) {
+        inputIncEl.value = monthInc !== null ? monthInc : '';
+      }
+      if (document.activeElement !== analyticsIncEl) {
+        analyticsIncEl.value = monthInc !== null ? monthInc : '';
+      }
+
+      // 「先月分をコピー」ボタンの表示制御
+      const showCopyPrev = (monthInc === null && prevInfo.amount !== null && prevInfo.amount > 0);
+      ['btn-copy-prev-income-input', 'btn-copy-prev-income-analytics'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.classList.toggle('hidden', !showCopyPrev);
+          if (showCopyPrev) {
+            btn.textContent = `先月分(${formatYen(prevInfo.amount)})をコピー`;
+          }
+        }
+      });
+
+      // メイン画面（入力タブ）のサマリー更新
+      document.getElementById('input-month-total').textContent = formatYen(totalExpense);
+      document.getElementById('input-fixed-sub').textContent = `うち固定費 ${formatYen(fixedExpense)}`;
+
+      const balEl = document.getElementById('input-month-balance');
+      const rateEl = document.getElementById('input-month-rate');
+      if (monthInc !== null) {
+        const balance = monthInc - totalExpense;
+        const rate = monthInc > 0 ? ((balance / monthInc) * 100).toFixed(1) : '0.0';
+        balEl.textContent = (balance >= 0 ? '+' : '') + formatYen(balance);
+        balEl.className = `text-xl desktop:text-2xl font-extrabold tabular-nums mt-0.5 ${balance >= 0 ? 'text-[#16a34a]' : 'text-[#dc2626]'}`;
+        rateEl.textContent = `貯蓄率 ${rate}%`;
+        rateEl.className = `text-[11px] font-bold mt-0.5 ${balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      } else {
+        balEl.textContent = '---';
+        balEl.className = 'text-xl desktop:text-2xl font-extrabold text-slate-400 tabular-nums mt-0.5';
+        rateEl.textContent = '上の欄に収入を入力で収支表示';
+        rateEl.className = 'text-[11px] font-bold text-slate-400 mt-0.5';
+      }
+
+      renderHistoryList(monthItems);
+      renderAnalytics(monthItems, monthInc, totalExpense, fixedExpense);
+      renderSettings();
+    };
+
+    const renderHistoryList = (monthItems) => {
+      const catFilter = document.getElementById('history-filter-cat').value;
+      const tagFilter = document.getElementById('history-filter-tag').value;
+      const query = document.getElementById('history-search').value.trim().toLowerCase();
+
+      const filtered = monthItems.filter(item => {
+        if (catFilter !== 'all' && item.category !== catFilter) return false;
+        if (tagFilter !== 'all' && (item.tag || '') !== tagFilter) return false;
+        if (query) {
+          const hay = `${item.store || ''} ${item.tag || ''} ${item.category || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const isFiltered = (catFilter !== 'all' || tagFilter !== 'all' || query !== '');
+      const sumEl = document.getElementById('history-filtered-sum');
+      if (isFiltered) {
+        const fSum = filtered.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        sumEl.textContent = `絞込計 ${formatYen(fSum)}`;
+        sumEl.classList.remove('hidden');
+      } else {
+        sumEl.classList.add('hidden');
+      }
+
+      document.getElementById('history-count').textContent = `${filtered.length}件`;
+
+      const listEl = document.getElementById('history-list');
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-12 px-4 text-center text-slate-400">
+            <p class="text-sm font-bold">記録がありません</p>
+            <p class="text-xs mt-1">左のフォームから金額を入れて登録するか、レシート・スクショを読み取ってください。</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const catMeta = CATEGORIES.find(c => c.name === item.category) || CATEGORIES[0];
+        const dateShort = item.date ? item.date.slice(5).replace('-', '/') : '';
+
+        const row = document.createElement('div');
+        row.className = 'px-4 desktop:px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition';
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold text-slate-400 tabular-nums">${escapeHtml(dateShort)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${catMeta.badgeBg}">${catMeta.emoji} ${escapeHtml(item.category)}</span>
+              ${item.isFixed ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">固定費</span>' : ''}
+              ${item.tag ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-[#1a73e8] border border-blue-200/80">#${escapeHtml(item.tag)}</span>` : ''}
+            </div>
+            <p class="text-sm font-bold text-slate-800 truncate mt-1">${escapeHtml(item.store || item.category)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-base font-extrabold text-slate-900 tabular-nums">${formatYen(item.amount)}</span>
+            <button type="button" data-edit-id="${item.id}" class="btn-edit-exp p-1.5 text-slate-400 hover:text-[#1a73e8] hover:bg-blue-50 rounded-lg transition" title="編集">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+            </button>
+            <button type="button" data-del-id="${item.id}" class="btn-del-exp p-1.5 text-slate-400 hover:text-[#dc2626] hover:bg-rose-50 rounded-lg transition" title="削除">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('.btn-edit-exp').forEach(btn => {
+        btn.addEventListener('click', () => openEditExpenseModal(btn.getAttribute('data-edit-id')));
+      });
+
+      listEl.querySelectorAll('.btn-del-exp').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-id');
+          state.expenses = state.expenses.filter(e => e.id !== id);
+          saveExpenses();
+          renderAll();
+          showToast('支出を削除しました');
+        });
+      });
+    };
+
+    const renderAnalytics = (monthItems, monthInc, totalExpense, fixedExpense) => {
+      const effectiveIncome = monthInc !== null ? monthInc : (Number(state.monthlyIncome) || 0);
+      const balance = effectiveIncome - totalExpense;
+      const savingsRate = effectiveIncome > 0 ? ((balance / effectiveIncome) * 100).toFixed(1) : '0.0';
+
+      const balEl = document.getElementById('analytics-balance');
+      balEl.textContent = (balance >= 0 ? '+' : '') + formatYen(balance);
+      balEl.className = `text-3xl desktop:text-4xl font-extrabold tabular-nums tracking-tight ${balance >= 0 ? 'text-[#16a34a]' : 'text-[#dc2626]'}`;
+
+      const badgeEl = document.getElementById('analytics-rate-badge');
+      badgeEl.textContent = `貯蓄率 ${savingsRate}%`;
+      badgeEl.className = balance >= 0
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-[#16a34a]'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-[#dc2626]';
+
+      document.getElementById('analytics-income').textContent = formatYen(effectiveIncome);
+      document.getElementById('analytics-expense').textContent = formatYen(totalExpense);
+
+      // 3構造（固定費 / 変動費 / 特別費）
+      const specialExpense = monthItems
+        .filter(e => !e.isFixed && e.category === '特別費・その他')
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const variableExpense = Math.max(0, totalExpense - fixedExpense - specialExpense);
+
+      const pctFixed = totalExpense > 0 ? (fixedExpense / totalExpense) * 100 : 0;
+      const pctVar = totalExpense > 0 ? (variableExpense / totalExpense) * 100 : 0;
+      const pctSpec = totalExpense > 0 ? (specialExpense / totalExpense) * 100 : 0;
+
+      document.getElementById('struct-bar-fixed').style.width = `${pctFixed}%`;
+      document.getElementById('struct-bar-var').style.width = `${pctVar}%`;
+      document.getElementById('struct-bar-special').style.width = `${pctSpec}%`;
+
+      document.getElementById('struct-val-fixed').textContent = formatYen(fixedExpense);
+      document.getElementById('struct-val-var').textContent = formatYen(variableExpense);
+      document.getElementById('struct-val-special').textContent = formatYen(specialExpense);
+
+      // カテゴリ別集計 & SVGドーナツチャート
+      const catTotals = CATEGORIES.map(cat => {
+        const sum = monthItems
+          .filter(e => e.category === cat.name)
+          .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        return { ...cat, sum };
+      });
+
+      const donutContainer = document.getElementById('svg-donut-container');
+      const radius = 64;
+      const circumference = 2 * Math.PI * radius;
+      let offset = 0;
+
+      let circlesSvg = '';
+      if (totalExpense > 0) {
+        catTotals.forEach(c => {
+          if (c.sum <= 0) return;
+          const dash = (c.sum / totalExpense) * circumference;
+          circlesSvg += `<circle cx="88" cy="88" r="${radius}" fill="none" stroke="${c.color}" stroke-width="22" stroke-dasharray="${dash} ${circumference}" stroke-dashoffset="-${offset}" transform="rotate(-90 88 88)" />`;
+          offset += dash;
+        });
+      } else {
+        circlesSvg = `<circle cx="88" cy="88" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="22" />`;
+      }
+
+      donutContainer.innerHTML = `
+        <svg viewBox="0 0 176 176" class="w-44 h-44">
+          ${circlesSvg}
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span class="text-[10px] font-bold text-slate-400">合計支出</span>
+          <span class="text-sm font-extrabold text-slate-900 tabular-nums">${formatYen(totalExpense)}</span>
+        </div>
+      `;
+
+      // カテゴリ別プログレスバー一覧
+      const catListEl = document.getElementById('category-breakdown-list');
+      catListEl.innerHTML = '';
+      catTotals.forEach(c => {
+        const pct = totalExpense > 0 ? Math.round((c.sum / totalExpense) * 100) : 0;
+        const row = document.createElement('div');
+        row.className = 'space-y-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-slate-700">${c.emoji} ${c.name}</span>
+            <span class="font-extrabold text-slate-900 tabular-nums">${formatYen(c.sum)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${c.color}"></div>
+          </div>
+        `;
+        catListEl.appendChild(row);
+      });
+
+      // 直近6ヶ月推移棒グラフ
+      const months = [];
+      for (let i = 5; i >= 0; i--) {
+        let y = state.year;
+        let m = state.month - i;
+        while (m < 1) { m += 12; y -= 1; }
+        const items = getMonthlyExpenses(y, m);
+        const sum = items.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        months.push({ year: y, month: m, sum });
+      }
+
+      const maxVal = Math.max(effectiveIncome, ...months.map(x => x.sum), 100000) * 1.12;
+      const chartH = 140;
+      const barW = 36;
+      const gap = 34;
+      const totalW = months.length * (barW + gap) + 20;
+      const incY = chartH - (effectiveIncome / maxVal) * chartH;
+
+      let barsSvg = '';
+      months.forEach((mObj, idx) => {
+        const x = 20 + idx * (barW + gap);
+        const h = Math.max(4, (mObj.sum / maxVal) * chartH);
+        const y = chartH - h;
+        const isCurrent = (mObj.year === state.year && mObj.month === state.month);
+        const fill = isCurrent ? '#1a73e8' : '#94a3b8';
+
+        barsSvg += `
+          <g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="${fill}" />
+            <text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${Math.round(mObj.sum / 10000)}万</text>
+            <text x="${x + barW / 2}" y="${chartH + 16}" text-anchor="middle" font-size="11" font-weight="700" fill="${isCurrent ? '#1a73e8' : '#64748b'}">${mObj.month}月</text>
+          </g>
+        `;
+      });
+
+      const lineSvg = effectiveIncome > 0
+        ? `<line x1="10" y1="${incY}" x2="${totalW - 10}" y2="${incY}" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="4 4" />`
+        : '';
+
+      document.getElementById('svg-bar-container').innerHTML = `
+        <svg viewBox="0 0 ${totalW} ${chartH + 24}" class="w-full h-auto">
+          ${lineSvg}
+          ${barsSvg}
+        </svg>
+      `;
+    };
+
+    const renderSettings = () => {
+      const incEl = document.getElementById('setting-income');
+      if (incEl && document.activeElement !== incEl) {
+        incEl.value = state.monthlyIncome;
+      }
+
+      // タグ一覧描画
+      const tagListEl = document.getElementById('setting-tag-list');
+      if (tagListEl) {
+        tagListEl.innerHTML = '';
+        state.tags.forEach(tag => {
+          const isProtected = (tag === 'amazon' || tag === 'フードウェイ');
+          const chip = document.createElement('div');
+          chip.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-xs font-bold text-slate-700';
+          chip.innerHTML = `
+            <span>#${escapeHtml(tag)}</span>
+            ${isProtected
+              ? '<span class="text-[10px] text-blue-600 font-extrabold">固定</span>'
+              : `<button type="button" data-del-tag="${escapeHtml(tag)}" class="btn-del-tag text-slate-400 hover:text-[#dc2626] font-extrabold ml-0.5">×</button>`
+            }
+          `;
+          tagListEl.appendChild(chip);
+        });
+
+        tagListEl.querySelectorAll('.btn-del-tag').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-del-tag');
+            state.tags = state.tags.filter(t => t !== target);
+            if (state.selectedTag === target) state.selectedTag = '';
+            saveTags();
+            renderAll();
+            showToast(`タグ「#${target}」を削除しました`);
+          });
+        });
+      }
+
+      // 固定費一覧描画
+      const fixedListEl = document.getElementById('fixed-cost-list');
+      if (fixedListEl) {
+        fixedListEl.innerHTML = '';
+        if (state.fixedCosts.length === 0) {
+          fixedListEl.innerHTML = '<p class="py-4 text-xs text-slate-400 text-center">登録されている固定費はありません</p>';
+        } else {
+          state.fixedCosts.forEach(fc => {
+            const row = document.createElement('div');
+            row.className = 'py-3 flex items-center justify-between gap-3';
+            row.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" data-toggle-fixed="${fc.id}" ${fc.enabled ? 'checked' : ''} class="w-4 h-4 accent-[#1a73e8] rounded">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 truncate ${fc.enabled ? '' : 'line-through text-slate-400'}">${escapeHtml(fc.name)}</p>
+                  <p class="text-[11px] text-slate-400">${escapeHtml(fc.category)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-extrabold text-slate-900 tabular-nums">${formatYen(fc.amount)}</span>
+                <button type="button" data-edit-fixed="${fc.id}" class="p-1.5 text-slate-400 hover:text-[#1a73e8] rounded-lg" title="編集">✏️</button>
+                <button type="button" data-del-fixed="${fc.id}" class="p-1.5 text-slate-400 hover:text-[#dc2626] rounded-lg" title="削除">🗑️</button>
+              </div>
+            `;
+            fixedListEl.appendChild(row);
+          });
+
+          fixedListEl.querySelectorAll('[data-toggle-fixed]').forEach(chk => {
+            chk.addEventListener('change', () => {
+              const id = chk.getAttribute('data-toggle-fixed');
+              const item = state.fixedCosts.find(f => f.id === id);
+              if (item) {
+                item.enabled = chk.checked;
+                saveFixedCosts();
+                renderAll();
+              }
+            });
+          });
+
+          fixedListEl.querySelectorAll('[data-edit-fixed]').forEach(btn => {
+            btn.addEventListener('click', () => openFixedModal(btn.getAttribute('data-edit-fixed')));
+          });
+
+          fixedListEl.querySelectorAll('[data-del-fixed]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-del-fixed');
+              state.fixedCosts = state.fixedCosts.filter(f => f.id !== id);
+              saveFixedCosts();
+              renderAll();
+              showToast('固定費を削除しました');
+            });
+          });
+        }
+      }
+
+      const keyInput = document.getElementById('setting-api-key');
+      if (keyInput && document.activeElement !== keyInput) {
+        keyInput.value = state.apiKey || '';
+      }
+    };
+
+    // =========================================================================
+    // 7. モーダル制御（支出編集 / 固定費追加・編集 / 新規タグ）
+    // =========================================================================
+    const openEditExpenseModal = (id) => {
+      const item = state.expenses.find(e => e.id === id);
+      if (!item) return;
+      document.getElementById('edit-exp-id').value = item.id;
+      document.getElementById('edit-exp-date').value = item.date;
+      document.getElementById('edit-exp-amount').value = item.amount;
+      document.getElementById('edit-exp-category').value = item.category;
+      document.getElementById('edit-exp-store').value = item.store || '';
+      state.editSelectedTag = item.tag || '';
+      renderEditModalTags();
+
+      const m = document.getElementById('modal-edit-exp');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+
+    const closeEditExpenseModal = () => {
+      const m = document.getElementById('modal-edit-exp');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    const openFixedModal = (editId = '') => {
+      const titleEl = document.getElementById('modal-fixed-title');
+      const idEl = document.getElementById('fixed-edit-id');
+      const nameEl = document.getElementById('fixed-name');
+      const amtEl = document.getElementById('fixed-amount');
+      const catEl = document.getElementById('fixed-category');
+
+      if (editId) {
+        const fc = state.fixedCosts.find(f => f.id === editId);
+        if (!fc) return;
+        titleEl.textContent = '固定費を編集';
+        idEl.value = fc.id;
+        nameEl.value = fc.name;
+        amtEl.value = fc.amount;
+        catEl.value = fc.category;
+      } else {
+        titleEl.textContent = '固定費を追加';
+        idEl.value = '';
+        nameEl.value = '';
+        amtEl.value = '';
+        catEl.value = '生活・日用品';
+      }
+
+      const m = document.getElementById('modal-fixed');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+
+    const closeFixedModal = () => {
+      const m = document.getElementById('modal-fixed');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    const openQuickTagModal = () => {
+      const m = document.getElementById('modal-add-tag');
+      document.getElementById('quick-tag-input').value = '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('quick-tag-input').focus(), 50);
+    };
+
+    const closeQuickTagModal = () => {
+      const m = document.getElementById('modal-add-tag');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    // =========================================================================
+    // 8. エクスポート・インポート・サンプルデータ
+    // =========================================================================
+    const exportCSV = () => {
+      if (state.expenses.length === 0) {
+        showToast('出力するデータがありません');
+        return;
+      }
+      const header = ['日付', 'カテゴリ', 'タグ', '金額', '店名・メモ', '固定費'];
+      const rows = [...state.expenses]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(e => [
+          e.date,
+          e.category,
+          e.tag || '',
+          e.amount,
+          `"${(e.store || '').replace(/"/g, '""')}"`,
+          e.isFixed ? '固定費' : '変動'
+        ].join(','));
+
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sakutto_kakeibo_${getMonthKey(state.year, state.month)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSVをダウンロードしました');
+    };
+
+    const exportJSON = () => {
+      const payload = {
+        version: '1.0',
+        exportedAt: new Date().toISOString(),
+        expenses: state.expenses,
+        fixedCosts: state.fixedCosts,
+        fixedAppliedLog: state.fixedAppliedLog,
+        monthlyIncome: state.monthlyIncome,
+        monthlyIncomes: state.monthlyIncomes,
+        tags: state.tags
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sakutto_backup_${getDateOffsetStr(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSONバックアップを保存しました');
+    };
+
+    const addSampleData = () => {
+      const ym = getMonthKey(state.year, state.month);
+      setIncomeForMonth(state.year, state.month, 310000);
+      const samples = [
+        { date: `${ym}-04`, category: '食費', tag: 'フードウェイ', amount: 4280, store: 'フードウェイ' },
+        { date: `${ym}-08`, category: '生活・日用品', tag: 'amazon', amount: 6980, store: 'Amazon（日用品まとめ買い）' },
+        { date: `${ym}-12`, category: '食費', tag: 'コンビニ', amount: 850, store: 'セブンイレブン' },
+        { date: `${ym}-15`, category: '趣味・交際', tag: '外食', amount: 5500, store: '友人との食事' },
+        { date: `${ym}-19`, category: '特別費・その他', tag: 'amazon', amount: 24800, store: 'Amazon（ガジェット購入）' }
+      ];
+      const baseTime = Date.now();
+      samples.forEach((s, i) => {
+        state.expenses.push({
+          id: `sample_${baseTime}_${i}`,
+          createdAt: baseTime + i,
+          isFixed: false,
+          ...s
+        });
+      });
+      saveExpenses();
+      renderAll();
+      showToast('サンプルデータを追加しました');
+    };
+
+    // =========================================================================
+    // 9. イベントリスナー登録（DOMContentLoaded）
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+      document.getElementById('input-date').value = getDateOffsetStr(0);
+      selectCategory('食費');
+      renderAll();
+
+      // ナビゲーションタブ切替（PC & モバイル）
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.getAttribute('data-nav'));
+        });
+      });
+
+      // ヘッダーのモードバッジタップで設定タブへ移動
+      document.getElementById('header-mode-badge').addEventListener('click', () => {
+        switchTab('settings');
+      });
+
+      // 前月・次月切替
+      document.querySelectorAll('.btn-prev-month').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.month -= 1;
+          if (state.month < 1) { state.month = 12; state.year -= 1; }
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.btn-next-month').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.month += 1;
+          if (state.month > 12) { state.month = 1; state.year += 1; }
+          renderAll();
+        });
+      });
+
+      // カメラ・画像選択
+      const fileInput = document.getElementById('receipt-file-input');
+      document.getElementById('btn-scan-receipt').addEventListener('click', () => {
+        fileInput.click();
+      });
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          processReceiptImage(e.target.files[0], e.target.files[0].name);
+          e.target.value = '';
+        }
+      });
+
+      // クリップボード貼付ボタン
+      document.getElementById('btn-paste-clipboard').addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.read) {
+            showToast('画面上で Ctrl+V（Macは ⌘V）を押して貼り付けてください');
+            return;
+          }
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find(t => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              await processReceiptImage(blob, 'クリップボード画像');
+              return;
+            }
+          }
+          showToast('クリップボードに画像が見つかりませんでした');
+        } catch (err) {
+          showToast('画面上で Ctrl+V（Macは ⌘V）を押して貼り付けてください');
+        }
+      });
+
+      // 画面全体での Ctrl+V / Cmd+V 画像貼り付け
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const blob = item.getAsFile();
+            if (blob) {
+              e.preventDefault();
+              switchTab('input');
+              processReceiptImage(blob, '貼り付けスクショ');
+              return;
+            }
+          }
+        }
+      });
+
+      // ドラッグ＆ドロップ
+      const dropZone = document.getElementById('drop-zone');
+      ['dragenter', 'dragover'].forEach(evName => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evName => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+          processReceiptImage(file, file.name);
+        }
+      });
+
+      // 画像プレビュー操作
+      document.getElementById('receipt-preview-img').addEventListener('click', () => {
+        const m = document.getElementById('modal-image');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('btn-close-image-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-image');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('btn-reparse-image').addEventListener('click', () => {
+        if (state.currentImageFile) {
+          processReceiptImage(state.currentImageFile, '再解析画像');
+        }
+      });
+      document.getElementById('btn-clear-preview').addEventListener('click', () => {
+        state.currentImageFile = null;
+        document.getElementById('preview-wrapper').classList.add('hidden');
+        document.getElementById('receipt-preview-img').src = '';
+      });
+
+      // ワンタップ金額加算 & クリア
+      document.querySelectorAll('.quick-add').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('input-amount');
+          const cur = Number(inp.value) || 0;
+          const add = Number(btn.getAttribute('data-add')) || 0;
+          inp.value = cur + add;
+        });
+      });
+      document.getElementById('btn-clear-amount').addEventListener('click', () => {
+        document.getElementById('input-amount').value = '';
+      });
+
+      // 4カテゴリタイル選択
+      document.querySelectorAll('.cat-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectCategory(btn.getAttribute('data-cat'));
+        });
+      });
+
+      // 新規タグ追加モーダル
+      document.getElementById('btn-quick-add-tag').addEventListener('click', openQuickTagModal);
+      document.getElementById('btn-cancel-quick-tag').addEventListener('click', closeQuickTagModal);
+      document.getElementById('quick-tag-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = document.getElementById('quick-tag-input').value.trim().replace(/^#/, '');
+        if (!raw) return;
+        if (!state.tags.includes(raw)) {
+          state.tags.push(raw);
+          saveTags();
+        }
+        state.selectedTag = raw;
+        closeQuickTagModal();
+        renderAll();
+        showToast(`タグ「#${raw}」を選択しました`);
+      });
+
+      // 今日・昨日ボタン
+      document.getElementById('btn-date-today').addEventListener('click', () => {
+        document.getElementById('input-date').value = getDateOffsetStr(0);
+      });
+      document.getElementById('btn-date-yesterday').addEventListener('click', () => {
+        document.getElementById('input-date').value = getDateOffsetStr(-1);
+      });
+
+      // 支出登録フォーム送信
+      document.getElementById('expense-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = Number(document.getElementById('input-amount').value);
+        const date = document.getElementById('input-date').value;
+        const store = document.getElementById('input-store').value.trim();
+
+        if (!amount || amount <= 0 || !date) {
+          showToast('金額と日付を入力してください');
+          return;
+        }
+
+        const newExp = {
+          id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date,
+          amount,
+          category: state.selectedCategory,
+          tag: state.selectedTag || '',
+          store,
+          isFixed: false,
+          createdAt: Date.now()
+        };
+
+        state.expenses.push(newExp);
+        saveExpenses();
+
+        const [y, m] = date.split('-').map(Number);
+        state.year = y;
+        state.month = m;
+
+        // フォームリセット
+        document.getElementById('input-amount').value = '';
+        document.getElementById('input-store').value = '';
+        state.selectedTag = '';
+
+        renderAll();
+        showToast(`${newExp.category}（${formatYen(amount)}）を登録しました`);
+      });
+
+      // その月の収入直接入力（入力タブ & 収支・内訳タブ両方からリアルタイム保存）
+      const handleMonthIncomeChange = (val) => {
+        setIncomeForMonth(state.year, state.month, val);
+        renderAll();
+      };
+      document.getElementById('input-month-income').addEventListener('input', (e) => {
+        handleMonthIncomeChange(e.target.value);
+      });
+      document.getElementById('analytics-month-income-input').addEventListener('input', (e) => {
+        handleMonthIncomeChange(e.target.value);
+      });
+
+      ['btn-copy-prev-income-input', 'btn-copy-prev-income-analytics'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          const prev = getPrevMonthInfo(state.year, state.month);
+          if (prev.amount !== null) {
+            setIncomeForMonth(state.year, state.month, prev.amount);
+            renderAll();
+            showToast(`先月の収入（${formatYen(prev.amount)}）をコピーしました`);
+          }
+        });
+      });
+
+      // 履歴フィルター
+      document.getElementById('history-filter-cat').addEventListener('change', renderAll);
+      document.getElementById('history-filter-tag').addEventListener('change', renderAll);
+      document.getElementById('history-search').addEventListener('input', renderAll);
+
+      // 支出編集モーダル送信
+      document.getElementById('btn-cancel-edit-exp').addEventListener('click', closeEditExpenseModal);
+      document.getElementById('edit-exp-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-exp-id').value;
+        const item = state.expenses.find(x => x.id === id);
+        if (item) {
+          item.date = document.getElementById('edit-exp-date').value;
+          item.amount = Number(document.getElementById('edit-exp-amount').value) || item.amount;
+          item.category = document.getElementById('edit-exp-category').value;
+          item.tag = state.editSelectedTag || '';
+          item.store = document.getElementById('edit-exp-store').value.trim();
+          saveExpenses();
+        }
+        closeEditExpenseModal();
+        renderAll();
+        showToast('支出を更新しました');
+      });
+
+      // 設定タブ：基準収入保存
+      document.getElementById('btn-save-income').addEventListener('click', () => {
+        const val = Number(document.getElementById('setting-income').value) || 0;
+        state.monthlyIncome = Math.max(0, val);
+        localStorage.setItem(KEYS.INCOME, String(state.monthlyIncome));
+        renderAll();
+        showToast('基準の手取り収入を保存しました');
+      });
+
+      // 設定タブ：タグ追加
+      document.getElementById('btn-add-setting-tag').addEventListener('click', () => {
+        const inp = document.getElementById('setting-new-tag');
+        const raw = inp.value.trim().replace(/^#/, '');
+        if (!raw) return;
+        if (!state.tags.includes(raw)) {
+          state.tags.push(raw);
+          saveTags();
+          renderAll();
+          showToast(`タグ「#${raw}」を追加しました`);
+        } else {
+          showToast('すでに登録されているタグです');
+        }
+        inp.value = '';
+      });
+
+      // 設定タブ：固定費管理
+      document.getElementById('btn-open-add-fixed').addEventListener('click', () => openFixedModal(''));
+      document.getElementById('btn-cancel-fixed').addEventListener('click', closeFixedModal);
+      document.getElementById('btn-resync-fixed').addEventListener('click', () => {
+        const added = ensureFixedCostsForMonth(state.year, state.month);
+        renderAll();
+        showToast(added ? '未計上の固定費を今月に反映しました' : '今月分の固定費はすでに反映済みです');
+      });
+
+      document.getElementById('fixed-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('fixed-edit-id').value;
+        const name = document.getElementById('fixed-name').value.trim();
+        const amount = Number(document.getElementById('fixed-amount').value) || 0;
+        const category = document.getElementById('fixed-category').value;
+
+        if (!name || amount <= 0) return;
+
+        if (editId) {
+          const fc = state.fixedCosts.find(f => f.id === editId);
+          if (fc) {
+            fc.name = name;
+            fc.amount = amount;
+            fc.category = category;
+          }
+        } else {
+          state.fixedCosts.push({
+            id: `fixed_${Date.now()}`,
+            name,
+            amount,
+            category,
+            enabled: true
+          });
+        }
+        saveFixedCosts();
+        closeFixedModal();
+        renderAll();
+        showToast('固定費を保存しました');
+      });
+
+      // 設定タブ：APIキー管理
+      document.getElementById('btn-toggle-key').addEventListener('click', () => {
+        const inp = document.getElementById('setting-api-key');
+        const btn = document.getElementById('btn-toggle-key');
+        if (inp.type === 'password') {
+          inp.type = 'text';
+          btn.textContent = '隠す';
+        } else {
+          inp.type = 'password';
+          btn.textContent = '表示';
+        }
+      });
+
+      document.getElementById('btn-save-key').addEventListener('click', () => {
+        const val = document.getElementById('setting-api-key').value.trim();
+        state.apiKey = val;
+        if (val) {
+          localStorage.setItem(KEYS.API_KEY, val);
+          showToast('APIキーを保存し、AI高精度モードを有効化しました');
+        } else {
+          localStorage.removeItem(KEYS.API_KEY);
+          showToast('ローカルOCRモードに切り替えました');
+        }
+        updateModeBadges();
+      });
+
+      document.getElementById('btn-delete-key').addEventListener('click', () => {
+        state.apiKey = '';
+        document.getElementById('setting-api-key').value = '';
+        localStorage.removeItem(KEYS.API_KEY);
+        updateModeBadges();
+        showToast('APIキーを削除しました');
+      });
+
+      // 設定タブ：CSV / JSON / サンプル / 初期化
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+
+      const jsonInput = document.getElementById('json-import-input');
+      document.getElementById('btn-import-json').addEventListener('click', () => jsonInput.click());
+      jsonInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
+            if (Array.isArray(parsed.fixedCosts)) state.fixedCosts = parsed.fixedCosts;
+            if (parsed.fixedAppliedLog) state.fixedAppliedLog = parsed.fixedAppliedLog;
+            if (typeof parsed.monthlyIncome === 'number') state.monthlyIncome = parsed.monthlyIncome;
+            if (parsed.monthlyIncomes) state.monthlyIncomes = parsed.monthlyIncomes;
+            if (Array.isArray(parsed.tags)) {
+              state.tags = [...new Set(['amazon', 'フードウェイ', ...parsed.tags])];
+            }
+            saveExpenses();
+            saveFixedCosts();
+            saveFixedApplied();
+            saveMonthlyIncomes();
+            saveTags();
+            localStorage.setItem(KEYS.INCOME, String(state.monthlyIncome));
+            renderAll();
+            showToast('JSONバックアップから復元しました');
+          } catch (err) {
+            showToast('JSONファイルの読み込みに失敗しました');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-add-sample').addEventListener('click', () => {
+        openConfirm(
+          'サンプルデータの追加',
+          `${state.year}年${state.month}月分にサンプル収支（手取り31万円・amazon・フードウェイ等）を追加しますか？`,
+          addSampleData,
+          '追加する',
+          false
+        );
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        openConfirm(
+          '全データの初期化',
+          '保存されている支出履歴・月別収入・固定費設定をすべて削除して初期状態に戻します。よろしいですか？',
+          () => {
+            Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+            state.expenses = [];
+            state.fixedCosts = JSON.parse(JSON.stringify(DEFAULT_FIXED_COSTS));
+            state.fixedAppliedLog = {};
+            state.monthlyIncome = 310000;
+            state.monthlyIncomes = {};
+            state.tags = [...DEFAULT_TAGS];
+            state.selectedTag = '';
+            state.apiKey = '';
+            saveFixedCosts();
+            renderAll();
+            showToast('全データを初期化しました');
+          },
+          '初期化する',
+          true
+        );
+      });
+
       // 確認モーダル制御
       document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
       document.getElementById('btn-confirm-ok').addEventListener('click', () => {
@@ -1176,6 +2339,7 @@
       [
         ['modal-edit-exp', closeEditExpenseModal],
         ['modal-fixed', closeFixedModal],
+        ['modal-add-tag', closeQuickTagModal],
         ['modal-confirm', closeConfirm],
         ['modal-image', () => {
           const m = document.getElementById('modal-image');
