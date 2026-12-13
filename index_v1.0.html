@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>サクッと家計簿</title>
+
+  <!-- PWA / モバイル・デスクトップ ホーム画面追加用メタタグ -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="サクッと家計簿">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a73e8">
+  <link id="apple-touch-icon" rel="apple-touch-icon">
+  <link id="pwa-manifest" rel="manifest">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js (ローカルOCR用・オンデマンド読み込み) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          screens: {
+            desktop: '900px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-main: #f4f6f9;
+      --card-bg: #ffffff;
+      --accent: #1a73e8;
+      --surplus: #16a34a;
+      --special: #f59e0b;
+      --danger: #dc2626;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* iOSの自動ズーム防止（16px以上必須） */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    /* 数値スピンボタン非表示 */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* 下部安全領域対応（モバイル時のみ下部余白） */
+    .pb-safe {
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 900px) {
+      .pb-safe {
+        padding-bottom: 2.5rem;
+      }
+    }
+    .nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* ドラッグオーバー時の強調スタイル */
+    .drop-active {
+      border-color: #1a73e8 !important;
+      background-color: #eff6ff !important;
+      box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- レスポンシブコンテナ（モバイル: 100% / PC: 最大1140px） -->
+  <div class="w-full max-w-[1140px] mx-auto min-h-screen flex flex-col relative">
+
+    <!-- ヘッダー（PCでは上部タブナビゲーションも統合） -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 desktop:px-6 py-2.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-[#1a73e8] flex items-center justify-center text-white font-extrabold text-base shadow-xs">
+          ¥
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base desktop:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">サクッと家計簿</h1>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200/80">v1.0</span>
+          </div>
+          <p class="hidden desktop:block text-[11px] text-slate-400 font-medium">Ctrl+V 貼付・ドロップ・スマホ撮りで爆速記録</p>
+        </div>
+      </div>
+
+      <!-- PC用上部ナビゲーションタブ（900px以上で表示） -->
+      <nav class="hidden desktop:flex items-center bg-slate-100 p-1 rounded-xl" aria-label="PCナビゲーション">
+        <button type="button" data-nav="input" class="nav-btn-pc px-5 py-1.5 rounded-lg text-sm font-bold bg-white text-[#1a73e8] shadow-xs transition">
+          入力
+        </button>
+        <button type="button" data-nav="analytics" class="nav-btn-pc px-5 py-1.5 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-800 transition">
+          収支・内訳
+        </button>
+        <button type="button" data-nav="settings" class="nav-btn-pc px-5 py-1.5 rounded-lg text-sm font-bold text-slate-500 hover:text-slate-800 transition">
+          設定
+        </button>
+      </nav>
+
+      <!-- 読取モードバッジ -->
+      <button type="button" id="header-mode-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-700 active:scale-95 transition">
+        <span id="header-mode-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="header-mode-text">ローカルOCR</span>
+      </button>
+    </header>
+
+    <!-- メインコンテンツ領域 -->
+    <main class="flex-1 px-3.5 desktop:px-6 pt-3.5 desktop:pt-5 pb-safe">
+
+      <!-- =====================================================================
+           1. メイン画面：「入力」タブ（モバイル1カラム / PC2カラム）
+           ===================================================================== -->
+      <section id="tab-input" class="grid grid-cols-1 desktop:grid-cols-12 gap-4 desktop:gap-6 items-start">
+
+        <!-- 左カラム：スクショ貼付・ドロップ・撮影 ＋ 爆速手入力フォーム -->
+        <div class="desktop:col-span-5 space-y-3.5">
+
+          <!-- レシート・PayPayスクショ取込カード（貼付・ドロップ・選択の3通り対応） -->
+          <div id="drop-zone" class="bg-white rounded-2xl p-3.5 border-2 border-dashed border-slate-300 hover:border-[#1a73e8]/60 shadow-xs transition-all">
+            <input type="file" id="receipt-file-input" accept="image/*" class="hidden">
+
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                <span>🧾</span>
+                <span>スクショ・レシートから自動入力</span>
+              </span>
+              <span class="hidden desktop:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">
+                Ctrl+V / Cmd+V 対応
+              </span>
+            </div>
+
+            <!-- アクションボタン群（カメラ/ファイル選択 & クリップボード貼付） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" id="btn-scan-receipt" class="py-3 px-3 rounded-xl bg-gradient-to-r from-[#1a73e8] to-[#1557b0] active:scale-[0.99] text-white font-bold text-sm shadow-xs flex items-center justify-center gap-1.5 transition">
+                <span class="text-base leading-none">📷</span>
+                <span>カメラ・画像選択</span>
+              </button>
+              <button type="button" id="btn-paste-clipboard" class="py-3 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-[#1a73e8] border border-blue-200/80 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+                <span class="text-base leading-none">📋</span>
+                <span>クリップボード貼付</span>
+              </button>
+            </div>
+
+            <p class="text-[11px] text-slate-400 text-center mt-2">
+              PCは画面上で <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans font-bold">Ctrl+V</kbd>（Macは <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans font-bold">⌘V</kbd>）または画像をここへドラッグ＆ドロップ
+            </p>
+
+            <!-- 添付画像プレビューエリア -->
+            <div id="preview-wrapper" class="hidden mt-3 pt-3 border-t border-slate-100 flex items-center gap-3">
+              <img id="receipt-preview-img" src="" alt="添付画像プレビュー" class="w-16 h-16 object-cover rounded-xl border border-slate-200 bg-slate-50 shrink-0 cursor-pointer" title="クリックで拡大">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <p id="preview-filename" class="text-xs font-bold text-slate-700 truncate">スクリーンショット.png</p>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btn-reparse-image" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                    再解析
+                  </button>
+                  <button type="button" id="btn-clear-preview" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#dc2626] text-[11px] font-bold transition">
+                    画像を外す
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 解析中インジケーター -->
+            <div id="ocr-status-box" class="hidden mt-3 p-3 rounded-xl bg-blue-50 border border-blue-100 flex items-center gap-3">
+              <svg class="animate-spin h-5 w-5 text-[#1a73e8] shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <div class="min-w-0 flex-1">
+                <p id="ocr-status-title" class="text-xs font-bold text-blue-900">画像を解析しています...</p>
+                <p id="ocr-status-sub" class="text-[11px] text-blue-700 truncate">端末内で処理中（外部送信なし）</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 爆速手入力フォーム -->
+          <form id="expense-form" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3.5">
+            <!-- 金額入力 -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-amount" class="text-xs font-bold text-slate-600">金額（円）</label>
+                <button type="button" id="btn-clear-amount" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-1.5 py-0.5">クリア</button>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xl">¥</span>
+                <input type="number" id="input-amount" inputmode="numeric" pattern="[0-9]*" min="1" placeholder="0" required
+                  class="w-full pl-9 pr-4 py-2.5 text-2xl font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8] focus:bg-white transition">
+              </div>
+              <!-- ワンタップ補助ボタン -->
+              <div class="grid grid-cols-4 gap-1.5 mt-2">
+                <button type="button" data-add="100" class="quick-add py-2 rounded-lg bg-slate-100 hover:bg-slate-200/70 active:bg-slate-200 text-slate-700 font-bold text-xs transition">+100</button>
+                <button type="button" data-add="500" class="quick-add py-2 rounded-lg bg-slate-100 hover:bg-slate-200/70 active:bg-slate-200 text-slate-700 font-bold text-xs transition">+500</button>
+                <button type="button" data-add="1000" class="quick-add py-2 rounded-lg bg-slate-100 hover:bg-slate-200/70 active:bg-slate-200 text-slate-700 font-bold text-xs transition">+1,000</button>
+                <button type="button" data-add="5000" class="quick-add py-2 rounded-lg bg-slate-100 hover:bg-slate-200/70 active:bg-slate-200 text-slate-700 font-bold text-xs transition">+5,000</button>
+              </div>
+            </div>
+
+            <!-- 4カテゴリ選択（2x2タイル） -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">カテゴリ</label>
+              <div class="grid grid-cols-2 gap-2" id="category-tiles">
+                <button type="button" data-cat="食費" class="cat-tile py-3 px-3 rounded-xl border-2 border-[#1a73e8] bg-blue-50/70 text-[#1a73e8] font-bold text-sm flex items-center justify-center gap-1.5 transition">
+                  <span>🍽️</span><span>食費</span>
+                </button>
+                <button type="button" data-cat="生活・日用品" class="cat-tile py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+                  <span>🧻</span><span>生活・日用品</span>
+                </button>
+                <button type="button" data-cat="趣味・交際" class="cat-tile py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+                  <span>🍻</span><span>趣味・交際</span>
+                </button>
+                <button type="button" data-cat="特別費・その他" class="cat-tile py-3 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+                  <span>⚡</span><span>特別費・その他</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- タグ選択（amazon・フードウェイ等） -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-bold text-slate-600">タグ（ワンタップ選択）</label>
+                <button type="button" id="btn-quick-add-tag" class="text-[11px] font-bold text-[#1a73e8] hover:underline">+ 新規タグ</button>
+              </div>
+              <div id="form-tag-chips" class="flex flex-wrap gap-1.5">
+                <!-- JSで描画 -->
+              </div>
+            </div>
+
+            <!-- 店名・メモ & 日付 -->
+            <div class="space-y-2.5">
+              <div>
+                <input type="text" id="input-store" placeholder="店名・メモ（任意・空欄OK）"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1a73e8] focus:bg-white transition">
+              </div>
+
+              <div class="flex items-center gap-2">
+                <input type="date" id="input-date" required
+                  class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-[#1a73e8] focus:bg-white transition">
+                <button type="button" id="btn-date-today" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 shrink-0 transition">今日</button>
+                <button type="button" id="btn-date-yesterday" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 shrink-0 transition">昨日</button>
+              </div>
+            </div>
+
+            <!-- 登録ボタン -->
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-base shadow-xs transition">
+              支出を登録する
+            </button>
+          </form>
+        </div>
+
+        <!-- 右カラム：今月の収入入力・支出合計・履歴リスト -->
+        <div class="desktop:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <!-- 月選択ヘッダー -->
+          <div class="px-4 desktop:px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between">
+            <button type="button" class="btn-prev-month p-1.5 text-slate-600 hover:bg-white rounded-lg transition" aria-label="前月">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path></svg>
+            </button>
+            <span class="month-label text-sm desktop:text-base font-extrabold text-slate-800">2026年12月</span>
+            <button type="button" class="btn-next-month p-1.5 text-slate-600 hover:bg-white rounded-lg transition" aria-label="次月">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+
+          <!-- 今月の収入入力 & 支出合計・収支サマリー -->
+          <div class="px-4 desktop:px-5 py-3.5 border-b border-slate-100 space-y-3">
+            <!-- その月の手取り収入入力バー -->
+            <div class="bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-emerald-900">💰 今月の収入</span>
+                <button type="button" id="btn-copy-prev-income-input" class="hidden px-2 py-0.5 rounded bg-white border border-emerald-300 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition">
+                  先月分をコピー
+                </button>
+              </div>
+              <div class="relative w-40 sm:w-44">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">¥</span>
+                <input type="number" id="input-month-income" inputmode="numeric" min="0" step="1000" placeholder="未入力"
+                  class="w-full pl-7 pr-3 py-1.5 bg-white border border-emerald-200 rounded-lg text-right font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+              </div>
+            </div>
+
+            <!-- 支出合計 & 今月の収支（黒字/赤字） -->
+            <div class="flex items-end justify-between gap-2 pt-0.5">
+              <div>
+                <p class="text-xs font-bold text-slate-500">今月の支出合計</p>
+                <p id="input-month-total" class="text-2xl desktop:text-3xl font-extrabold text-slate-900 tabular-nums mt-0.5">¥0</p>
+                <p id="input-fixed-sub" class="text-[11px] text-slate-400 mt-0.5">うち固定費 ¥0</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs font-bold text-slate-500">今月の収支（貯蓄ペース）</p>
+                <p id="input-month-balance" class="text-xl desktop:text-2xl font-extrabold text-[#16a34a] tabular-nums mt-0.5">+¥0</p>
+                <p id="input-month-rate" class="text-[11px] font-bold text-slate-400 mt-0.5">収入を入力すると収支計算</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 簡易フィルターバー（カテゴリ・タグ絞込・検索） -->
+          <div class="px-4 desktop:px-5 py-2.5 bg-slate-50/40 border-b border-slate-100 flex flex-wrap items-center gap-2">
+            <select id="history-filter-cat" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+              <option value="all">全カテゴリ</option>
+              <option value="食費">🍽️ 食費</option>
+              <option value="生活・日用品">🧻 生活・日用品</option>
+              <option value="趣味・交際">🍻 趣味・交際</option>
+              <option value="特別費・その他">⚡ 特別費・その他</option>
+            </select>
+            <select id="history-filter-tag" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+              <option value="all">全タグ</option>
+            </select>
+            <div class="relative flex-1 min-w-[130px]">
+              <input type="text" id="history-search" placeholder="店名・タグ・メモで検索..."
+                class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+              <span id="history-filtered-sum" class="hidden text-xs font-extrabold text-[#1a73e8] tabular-nums">¥0</span>
+              <span id="history-count" class="text-[11px] font-semibold text-slate-400">0件</span>
+            </div>
+          </div>
+
+          <!-- 履歴リスト -->
+          <div id="history-list" class="divide-y divide-slate-100 desktop:max-h-[600px] desktop:overflow-y-auto">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           2. サブ画面：「収支・内訳」タブ
+           ===================================================================== -->
+      <section id="tab-analytics" class="hidden space-y-4">
+
+        <!-- 月選択バー -->
+        <div class="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 shadow-xs flex items-center justify-between max-w-xl mx-auto">
+          <button type="button" class="btn-prev-month p-2 -ml-2 text-slate-600 hover:bg-slate-100 active:bg-slate-200 rounded-lg transition" aria-label="前月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path></svg>
+          </button>
+          <span class="month-label text-sm desktop:text-base font-bold text-slate-800">2026年12月</span>
+          <button type="button" class="btn-next-month p-2 -mr-2 text-slate-600 hover:bg-slate-100 active:bg-slate-200 rounded-lg transition" aria-label="次月">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"></path></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 desktop:grid-cols-12 gap-4 desktop:gap-6 items-start">
+          <!-- 収支サマリー & 3構造内訳 -->
+          <div class="desktop:col-span-6 bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <!-- その月の収入直接入力（分析タブ側でも編集可能） -->
+            <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-emerald-900">💰 この月の手取り収入（直接入力）</p>
+                <button type="button" id="btn-copy-prev-income-analytics" class="hidden mt-1 px-2 py-0.5 rounded bg-white border border-emerald-300 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition">
+                  先月分をコピー
+                </button>
+              </div>
+              <div class="relative w-44">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold">¥</span>
+                <input type="number" id="analytics-month-income-input" inputmode="numeric" min="0" step="1000" placeholder="0"
+                  class="w-full pl-8 pr-3 py-2 bg-white border border-emerald-200 rounded-xl text-right font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500">現在の黒字額（貯蓄ペース）</span>
+              <span id="analytics-rate-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-[#16a34a]">貯蓄率 0%</span>
+            </div>
+            <p id="analytics-balance" class="text-3xl desktop:text-4xl font-extrabold text-[#16a34a] tabular-nums tracking-tight">+¥0</p>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-slate-50 rounded-xl p-3">
+                <p class="text-xs font-semibold text-slate-500">この月の収入</p>
+                <p id="analytics-income" class="text-lg font-bold text-slate-900 tabular-nums mt-0.5">¥0</p>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3">
+                <p class="text-xs font-semibold text-slate-500">支出合計</p>
+                <p id="analytics-expense" class="text-lg font-bold text-slate-900 tabular-nums mt-0.5">¥0</p>
+              </div>
+            </div>
+
+            <!-- 3構造内訳バー（固定費 / 普段の変動費 / 特別費） -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <p class="text-xs font-bold text-slate-700">お金の使われ方（3構造）</p>
+              <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
+                <div id="struct-bar-fixed" class="bg-slate-500 h-full transition-all duration-300" style="width: 0%"></div>
+                <div id="struct-bar-var" class="bg-[#1a73e8] h-full transition-all duration-300" style="width: 0%"></div>
+                <div id="struct-bar-special" class="bg-[#f59e0b] h-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-xs pt-0.5">
+                <div class="bg-slate-50 p-2 rounded-lg">
+                  <span class="inline-block w-2 h-2 rounded-full bg-slate-500 mr-1"></span><span class="text-slate-500">固定費</span>
+                  <p id="struct-val-fixed" class="font-bold text-slate-800 tabular-nums mt-0.5">¥0</p>
+                </div>
+                <div class="bg-blue-50/50 p-2 rounded-lg">
+                  <span class="inline-block w-2 h-2 rounded-full bg-[#1a73e8] mr-1"></span><span class="text-slate-500">変動費</span>
+                  <p id="struct-val-var" class="font-bold text-slate-800 tabular-nums mt-0.5">¥0</p>
+                </div>
+                <div class="bg-amber-50/70 p-2 rounded-lg">
+                  <span class="inline-block w-2 h-2 rounded-full bg-[#f59e0b] mr-1"></span><span class="text-amber-800 font-semibold">特別費</span>
+                  <p id="struct-val-special" class="font-bold text-amber-700 tabular-nums mt-0.5">¥0</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4カテゴリ別の内訳可視化（自作SVGドーナツチャート） -->
+          <div class="desktop:col-span-6 bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <h2 class="text-sm font-bold text-slate-800">カテゴリ別内訳（固定費含む）</h2>
+
+            <div class="flex items-center justify-center py-1">
+              <div id="svg-donut-container" class="relative w-44 h-44 flex items-center justify-center">
+                <!-- JSでSVGドーナツを描画 -->
+              </div>
+            </div>
+
+            <div id="category-breakdown-list" class="space-y-3 pt-1">
+              <!-- JSでプログレスバー一覧を描画 -->
+            </div>
+          </div>
+
+          <!-- 直近6ヶ月の月別収支比較（自作SVG棒グラフ） -->
+          <div class="desktop:col-span-12 bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-800">直近6ヶ月の支出推移</h2>
+              <span class="text-xs font-semibold text-emerald-600">--- 手取りライン</span>
+            </div>
+            <div id="svg-bar-container" class="w-full max-w-2xl mx-auto overflow-hidden">
+              <!-- JSでSVG棒グラフを描画 -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           3. サブ画面：「設定」タブ
+           ===================================================================== -->
+      <section id="tab-settings" class="hidden max-w-2xl mx-auto space-y-4">
+
+        <!-- デフォルト手取り収入設定（未入力月の基準・一括反映用） -->
+        <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">基準の手取り収入（目安・グラフ基準線）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">各月の収入は「入力」「収支・内訳」タブから月ごとに直接入力できます</p>
+          </div>
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">¥</span>
+              <input type="number" id="setting-income" inputmode="numeric" min="0" step="1000"
+                class="w-full pl-8 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+            </div>
+            <button type="button" id="btn-save-income" class="px-5 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold shrink-0 transition">
+              保存
+            </button>
+          </div>
+        </div>
+
+        <!-- タグ管理設定（amazon / フードウェイ 等） -->
+        <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">タグ管理（よく使う店・用途）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">「amazon」「フードウェイ」選択時は店名やカテゴリを自動補完します</p>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="setting-new-tag" placeholder="新しいタグ名（例：楽天、ドラッグストア）"
+              class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+            <button type="button" id="btn-add-setting-tag" class="px-4 py-2 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-bold shrink-0 transition">
+              + 追加
+            </button>
+          </div>
+          <div id="setting-tag-list" class="flex flex-wrap gap-2 pt-1">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <!-- 毎月の固定費（自動計上）設定 -->
+        <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">毎月の固定費（自動計上）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">月を開くと有効な項目が自動で履歴に入ります</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-resync-fixed" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="今月分の未計上固定費を再チェック">
+                今月に再反映
+              </button>
+              <button type="button" id="btn-open-add-fixed" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1a73e8] text-xs font-bold transition">
+                + 追加
+              </button>
+            </div>
+          </div>
+
+          <div id="fixed-cost-list" class="divide-y divide-slate-100">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <!-- レシート読取設定（Gemini APIキー） -->
+        <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">レシート読取エンジン</h2>
+            <span id="setting-mode-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+              ローカルOCR（通信なし）
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-600 leading-relaxed">
+            初期状態は端末内のみで文字認識を行います。より高精度な自動仕分けを使いたい場合のみ、ご自身のGemini APIキーを設定してください。
+          </p>
+
+          <div class="space-y-2">
+            <label for="setting-api-key" class="block text-xs font-bold text-slate-600">Gemini APIキー（任意）</label>
+            <div class="relative">
+              <input type="password" id="setting-api-key" placeholder="AIzaSy..."
+                class="w-full pl-3.5 pr-16 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+              <button type="button" id="btn-toggle-key" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-bold text-slate-500 hover:text-slate-700">
+                表示
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="btn-save-key" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-bold transition">
+                APIキーを保存
+              </button>
+              <button type="button" id="btn-delete-key" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+                削除
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              🔒 APIキーと家計簿データはお使いのブラウザ内（localStorage）のみに保存され、外部サーバーや学習データには一切送信されません。
+            </p>
+          </div>
+
+          <!-- アコーディオン：APIキー取得手順 -->
+          <details class="group bg-slate-50 rounded-xl border border-slate-200/80">
+            <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer flex items-center justify-between list-none">
+              <span>AI高精度モード用 APIキーの取得手順（3ステップ）</span>
+              <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </summary>
+            <div class="px-3.5 pb-3 pt-1 text-xs text-slate-600 space-y-2 border-t border-slate-200/60 leading-relaxed">
+              <p><strong>1.</strong> Google AI Studio（aistudio.google.com）にGoogleアカウントでログインします。</p>
+        <!-- スマホ・PCでの使い方＆アプリ化ガイド -->
+        <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-2.5">
+          <h2 class="text-sm font-bold text-slate-800">📱💻 スマホ・PCでの使い方（v1.0）</h2>
+          <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
+            <p><strong>• スマホでアプリのように使う：</strong> ブラウザで開いた状態で、iPhoneは共有ボタン（□↑）→「ホーム画面に追加」、Androidは右上メニュー（⋮）→「アプリをインストール / ホーム画面に追加」を押すと全画面アプリとして起動できます。</p>
+            <p><strong>• PCで使う：</strong> 画面上でそのまま <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-sans font-bold">Ctrl+V</kbd>（Macは <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-sans font-bold">⌘V</kbd>）を押すだけでスクショを即貼り付けできます。</p>
+            <p><strong>• 端末間のデータ移行：</strong> プライバシー保護のためデータは各端末のブラウザ内に保存されます。PCとスマホ間でデータを移す場合は下の「JSON保存」→「JSON復元」をご利用ください。</p>
+          </div>
+        </div>
+
+        <!-- データ管理（CSV / JSONバックアップ / サンプル / 初期化） -->
+        <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">データ管理・バックアップ</h2>
+          <input type="file" id="json-import-input" accept="application/json,.json" class="hidden">
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" id="btn-export-csv" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>📥</span><span>CSV出力</span>
+            </button>
+            <button type="button" id="btn-export-json" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>💾</span><span>JSON保存</span>
+            </button>
+            <button type="button" id="btn-import-json" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <span>📂</span><span>JSON復元</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+            <button type="button" id="btn-add-sample" class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1a73e8] text-xs font-bold transition">
+              サンプルデータ追加
+            </button>
+            <button type="button" id="btn-reset-all" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#dc2626] text-xs font-bold transition">
+              全データ初期化
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =====================================================================
+         モバイル用下部固定ナビゲーションタブ（900px未満で表示）
+         ===================================================================== -->
+    <nav class="desktop:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 nav-safe" aria-label="モバイルナビゲーション">
+      <div class="grid grid-cols-3 h-16">
+        <button type="button" data-nav="input" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[#1a73e8] font-bold transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"></path></svg>
+          <span class="text-[11px]">入力</span>
+        </button>
+        <button type="button" data-nav="analytics" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+          <span class="text-[11px]">収支・内訳</span>
+        </button>
+        <button type="button" data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          <span class="text-[11px]">設定</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- =====================================================================
+       履歴編集モーダル
+       ===================================================================== -->
+  <div id="modal-edit-exp" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">支出を編集</h3>
+      <form id="edit-exp-form" class="space-y-3">
+        <input type="hidden" id="edit-exp-id">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">日付</label>
+          <input type="date" id="edit-exp-date" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">金額（円）</label>
+          <input type="number" id="edit-exp-amount" inputmode="numeric" min="1" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
+          <select id="edit-exp-category" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium">
+            <option value="食費">食費</option>
+            <option value="生活・日用品">生活・日用品</option>
+            <option value="趣味・交際">趣味・交際</option>
+            <option value="特別費・その他">特別費・その他</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">タグ</label>
+          <div id="edit-exp-tag-chips" class="flex flex-wrap gap-1.5">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">店名・メモ</label>
+          <input type="text" id="edit-exp-store" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="btn-cancel-edit-exp" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">更新する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       固定費 追加・編集モーダル
+       ===================================================================== -->
+  <div id="modal-fixed" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-4 shadow-xl">
+      <h3 id="modal-fixed-title" class="text-base font-bold text-slate-900">固定費を追加</h3>
+      <form id="fixed-form" class="space-y-3">
+        <input type="hidden" id="fixed-edit-id">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">項目名</label>
+          <input type="text" id="fixed-name" placeholder="例：家賃・共益費" required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">毎月の金額（円）</label>
+          <input type="number" id="fixed-amount" inputmode="numeric" min="1" placeholder="60000" required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
+          <select id="fixed-category" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+            <option value="生活・日用品">生活・日用品</option>
+            <option value="食費">食費</option>
+            <option value="趣味・交際">趣味・交際</option>
+            <option value="特別費・その他">特別費・その他</option>
+          </select>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="btn-cancel-fixed" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       画像拡大プレビューモーダル
+       ===================================================================== -->
+  <div id="modal-image" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/80 p-4">
+    <div class="relative max-w-lg w-full flex flex-col items-center">
+      <img id="modal-image-full" src="" alt="拡大画像" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl border border-white/20">
+      <button type="button" id="btn-close-image-modal" class="mt-3 px-5 py-2 rounded-full bg-white text-slate-900 text-xs font-bold shadow-lg">閉じる</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       汎用確認モーダル（confirm()の代替）
+       ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[360px] p-5 space-y-4 shadow-xl">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">確認</h3>
+      <p id="confirm-msg" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="button" id="btn-confirm-ok" class="flex-1 py-2.5 rounded-xl bg-[#dc2626] text-white text-sm font-bold">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 max-w-[92vw]">
+    <div class="bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg text-center">
+      <span id="toast-text">保存しました</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PWA Manifest & アイコン動的生成（単一HTML完結）
+    // =========================================================================
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="112" fill="#1a73e8"/>
+        <circle cx="256" cy="256" r="160" fill="none" stroke="#ffffff" stroke-width="28" opacity="0.25"/>
+        <text x="256" y="315" font-family="sans-serif" font-size="200" font-weight="bold" fill="#ffffff" text-anchor="middle">¥</text>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+      document.getElementById('apple-touch-icon').setAttribute('href', iconUrl);
+
+      const manifest = {
+        name: 'サクッと家計簿',
+        short_name: 'サクッと家計簿',
+        description: 'PCスクショ貼付・スマホ撮影対応のプライバシー重視家計簿',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#f4f6f9',
+        theme_color: '#1a73e8',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+      const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.getElementById('pwa-manifest').setAttribute('href', manifestUrl);
+    })();
+
+    // =========================================================================
+    // 2. 定数・初期データ・状態管理
+    // =========================================================================
+    const KEYS = {
+      EXPENSES: 'sakutto_expenses_v1',
+      FIXED: 'sakutto_fixed_v1',
+      FIXED_APPLIED: 'sakutto_fixed_applied_v1',
+      INCOME: 'sakutto_income_v1',
+      MONTHLY_INCOMES: 'sakutto_monthly_incomes_v1',
+      TAGS: 'sakutto_tags_v1',
+      API_KEY: 'sakutto_gemini_api_key_v1'
+    };
+
+    const DEFAULT_TAGS = ['amazon', 'フードウェイ', 'コンビニ', 'ドラッグストア', '外食'];
+
+    const CATEGORIES = [
+      { name: '食費', color: '#1a73e8', badgeBg: 'bg-blue-50 text-[#1a73e8]', emoji: '🍽️' },
+      { name: '生活・日用品', color: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-700', emoji: '🧻' },
+      { name: '趣味・交際', color: '#8b5cf6', badgeBg: 'bg-violet-50 text-violet-700', emoji: '🍻' },
+      { name: '特別費・その他', color: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-700', emoji: '⚡' }
+    ];
+
+    const DEFAULT_FIXED_COSTS = [
+      { id: 'fixed_1', name: '家賃・共益費', amount: 60000, category: '生活・日用品', enabled: true },
+      { id: 'fixed_2', name: '水道・光熱費', amount: 13000, category: '生活・日用品', enabled: true },
+      { id: 'fixed_3', name: 'スマホ・ネット', amount: 10000, category: '生活・日用品', enabled: true }
+    ];
+
+    const now = new Date();
+    const state = {
+      activeTab: 'input',
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      selectedCategory: '食費',
+      selectedTag: '',
+      editSelectedTag: '',
+      tags: [...DEFAULT_TAGS],
+      expenses: [],
+      fixedCosts: [],
+      fixedAppliedLog: {},
+      monthlyIncome: 310000,
+      monthlyIncomes: {}, // { '2026-12': 310000 } のように月別保存
+      apiKey: '',
+      currentImageFile: null // 再解析用の画像保持
+    };
+
+    let confirmAction = null;
+
+    // =========================================================================
+    // 3. ユーティリティ関数
+    // =========================================================================
+    const formatYen = (n) => {
+      const num = Math.round(Number(n) || 0);
+      return (num < 0 ? '-¥' : '¥') + Math.abs(num).toLocaleString('ja-JP');
+    };
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const getDateOffsetStr = (offsetDays = 0) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+
+    const getMonthKey = (y, m) => `${y}-${pad2(m)}`;
+
+    const showToast = (msg) => {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+      }, 2500);
+    };
+
+    const openConfirm = (title, msg, onOk, okLabel = '実行する', isDanger = true) => {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const okBtn = document.getElementById('btn-confirm-ok');
+      okBtn.textContent = okLabel;
+      okBtn.className = `flex-1 py-2.5 rounded-xl text-white text-sm font-bold ${isDanger ? 'bg-[#dc2626]' : 'bg-[#1a73e8]'}`;
+      confirmAction = onOk;
+      const m = document.getElementById('modal-confirm');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+
+    const closeConfirm = () => {
+      const m = document.getElementById('modal-confirm');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmAction = null;
+    };
+
+    // =========================================================================
+    // 4. localStorage 読み書き & 固定費自動計上ロジック
+    // =========================================================================
+    const loadAllData = () => {
+      try {
+        const exp = localStorage.getItem(KEYS.EXPENSES);
+        state.expenses = exp ? JSON.parse(exp) : [];
+
+        const fix = localStorage.getItem(KEYS.FIXED);
+        if (fix !== null) {
+          state.fixedCosts = JSON.parse(fix);
+        } else {
+          state.fixedCosts = JSON.parse(JSON.stringify(DEFAULT_FIXED_COSTS));
+          localStorage.setItem(KEYS.FIXED, JSON.stringify(state.fixedCosts));
+        }
+
+        const applied = localStorage.getItem(KEYS.FIXED_APPLIED);
+        state.fixedAppliedLog = applied ? JSON.parse(applied) : {};
+
+        const inc = localStorage.getItem(KEYS.INCOME);
+        if (inc !== null) state.monthlyIncome = Number(inc) || 0;
+
+        const mInc = localStorage.getItem(KEYS.MONTHLY_INCOMES);
+        state.monthlyIncomes = mInc ? JSON.parse(mInc) : {};
+
+        const savedTags = localStorage.getItem(KEYS.TAGS);
+        if (savedTags) {
+          const parsedTags = JSON.parse(savedTags);
+          // amazon と フードウェイ が常に含まれるよう保証
+          const merged = [...new Set(['amazon', 'フードウェイ', ...parsedTags])];
+          state.tags = merged;
+        } else {
+          state.tags = [...DEFAULT_TAGS];
+        }
+
+        const key = localStorage.getItem(KEYS.API_KEY);
+        if (key) state.apiKey = key;
+      } catch (e) {
+        console.error('Storage load error:', e);
+      }
+    };
+
+    const saveExpenses = () => localStorage.setItem(KEYS.EXPENSES, JSON.stringify(state.expenses));
+    const saveFixedCosts = () => localStorage.setItem(KEYS.FIXED, JSON.stringify(state.fixedCosts));
+    const saveFixedApplied = () => localStorage.setItem(KEYS.FIXED_APPLIED, JSON.stringify(state.fixedAppliedLog));
+    const saveMonthlyIncomes = () => localStorage.setItem(KEYS.MONTHLY_INCOMES, JSON.stringify(state.monthlyIncomes));
+    const saveTags = () => localStorage.setItem(KEYS.TAGS, JSON.stringify(state.tags));
+
+    // 指定した年月の手取り収入を取得（未設定ならnull）
+    const getIncomeForMonth = (y, m) => {
+      const mk = getMonthKey(y, m);
+      if (Object.prototype.hasOwnProperty.call(state.monthlyIncomes, mk)) {
+        return Number(state.monthlyIncomes[mk]) || 0;
+      }
+      return null;
+    };
+
+    // 指定した年月の手取り収入を保存
+    const setIncomeForMonth = (y, m, val) => {
+      const mk = getMonthKey(y, m);
+      if (val === '' || val === null || val === undefined) {
+        delete state.monthlyIncomes[mk];
+      } else {
+        state.monthlyIncomes[mk] = Math.max(0, Number(val) || 0);
+      }
+      saveMonthlyIncomes();
+    };
+
+    // 前月の年月キーと金額を取得
+    const getPrevMonthInfo = (y, m) => {
+      let py = y;
+      let pm = m - 1;
+      if (pm < 1) { pm = 12; py -= 1; }
+      const val = getIncomeForMonth(py, pm);
+      return { year: py, month: pm, amount: val };
+    };
+
+    const ensureFixedCostsForMonth = (year, month) => {
+      const mk = getMonthKey(year, month);
+      if (!state.fixedAppliedLog[mk]) {
+        state.fixedAppliedLog[mk] = [];
+      }
+      const appliedIds = new Set(state.fixedAppliedLog[mk]);
+      let added = false;
+
+      state.fixedCosts.forEach(fc => {
+        if (fc.enabled && !appliedIds.has(fc.id)) {
+          state.expenses.push({
+            id: `exp_fix_${mk}_${fc.id}_${Date.now()}`,
+            date: `${mk}-01`,
+            amount: Number(fc.amount) || 0,
+            category: fc.category,
+            store: fc.name,
+            isFixed: true,
+            fixedId: fc.id,
+            createdAt: Date.now()
+          });
+          state.fixedAppliedLog[mk].push(fc.id);
+          added = true;
+        }
+      });
+
+      if (added) {
+        saveExpenses();
+        saveFixedApplied();
+      }
+      return added;
+    };
+
+    // =========================================================================
+    // 5. レシート・PayPayスクショ解析エンジン（モードA: ローカルOCR / モードB: Gemini API）
+    // =========================================================================
+    const prepareImage = (file, maxDim = 1280) => {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            resolve({
+              dataUrl,
+              base64: dataUrl.split(',')[1],
+              mimeType: 'image/jpeg'
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    };
+
+    const guessCategoryFromText = (text) => {
+      const t = (text || '').toLowerCase();
+      if (/スーパー|イオン|マックスバリュ|西友|ライフ|業務スーパー|セブン|ローソン|ファミマ|ファミリーマート|ミニストップ|マクドナルド|すき家|吉野家|松屋|スタバ|スターバックス|カフェ|弁当|パン|食|ラーメン|寿司|牛丼|uber|出前/.test(t)) {
+        return '食費';
+      }
+      if (/ドラッグ|マツキヨ|ウエルシア|ツルハ|スギ薬局|ダイソー|セリア|キャンドゥ|ニトリ|無印|ユニクロ|ホームセンター|電気|ガス|水道|薬局|病院|クリニック/.test(t)) {
+        return '生活・日用品';
+      }
+      if (/居酒屋|バー|カラオケ|映画|シネマ|ゲーム|steam|任天堂|playstation|書店|本屋|紀伊國屋|tsutaya|ボウリング|ライブ|チケット/.test(t)) {
+        return '趣味・交際';
+      }
+      if (/新幹線|jr|航空|ana|jal|ホテル|旅館|旅行|家電|ヨドバシ|ビックカメラ|ケーズデンキ|ヤマダ|apple|amazon|楽天|美容|サロン|車検/.test(t)) {
+        return '特別費・その他';
+      }
+      return '食費';
+    };
+
+    const parseLocalOcrText = (rawText) => {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const fullText = lines.join('\n');
+
+      // 1. 日付抽出（YYYY/MM/DD または M月D日）
+      let extractedDate = getDateOffsetStr(0);
+      const dateMatch = fullText.match(/(202[0-9])\s*[\/\-\.年]\s*(1[0-2]|0?[1-9])\s*[\/\-\.月]\s*(3[01]|[12][0-9]|0?[1-9])/);
+      if (dateMatch) {
+        extractedDate = `${dateMatch[1]}-${pad2(dateMatch[2])}-${pad2(dateMatch[3])}`;
+      } else {
+        const mdMatch = fullText.match(/(1[0-2]|0?[1-9])\s*[\/月]\s*(3[01]|[12][0-9]|0?[1-9])\s*日?/);
+        if (mdMatch) {
+          extractedDate = `${new Date().getFullYear()}-${pad2(mdMatch[1])}-${pad2(mdMatch[2])}`;
+        }
+      }
+
+      // 2. 金額抽出
+      let amount = null;
+      const priorityKeywords = /(合計|お買上|支払[いい]完了|お支払[いい]金額|決済金額|請求金額|総合計|小計)/;
+      for (let i = 0; i < lines.length; i++) {
+        if (priorityKeywords.test(lines[i])) {
+          const targetBlock = lines[i] + ' ' + (lines[i + 1] || '');
+          const m = targetBlock.match(/[¥￥]?\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,6})\s*円?/);
+          if (m) {
+            const val = Number(m[1].replace(/,/g, ''));
+            if (val > 0 && val < 1000000) {
+              amount = val;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!amount) {
+        const yenMatches = [...fullText.matchAll(/[¥￥]\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,6})|([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,6})\s*円/g)];
+        const nums = yenMatches
+          .map(m => Number((m[1] || m[2]).replace(/,/g, '')))
+          .filter(n => n > 0 && n < 1000000);
+        if (nums.length > 0) {
+          amount = Math.max(...nums);
+        }
+      }
+
+      // 3. 店名・利用先抽出
+      let store = '';
+      const paypayTarget = lines.findIndex(l => /利用先|支払い先/.test(l));
+      if (paypayTarget !== -1 && lines[paypayTarget + 1]) {
+        store = lines[paypayTarget + 1];
+      } else {
+        for (const line of lines.slice(0, 6)) {
+          if (line.length >= 2 && !/領収|レシート|電話|tel|登録番号|paypay|支払い完了|202\d/i.test(line)) {
+            store = line.slice(0, 24);
+            break;
+          }
+        }
+      }
+
+      const category = guessCategoryFromText(`${store} ${fullText}`);
+      return { date: extractedDate, store, amount, category };
+    };
+
+    const analyzeWithGemini = async (base64, mimeType, apiKey) => {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const prompt = `あなたは日本の家計簿アシスタントです。添付されたレシートまたは決済アプリ（PayPay等）のスクリーンショットから以下の情報を抽出し、JSONのみを返してください。
+- date: 利用日（YYYY-MM-DD形式。不明な場合は "${getDateOffsetStr(0)}"）
+- store: 店名または利用先（簡潔に20文字以内）
+- amount: 合計支払金額（数値のみ、カンマなし）
+- category: 次の4つのうち最も適切なもの1つを厳密に選択 -> "食費", "生活・日用品", "趣味・交際", "特別費・その他"`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }],
+          generationConfig: {
+            response_mime_type: 'application/json',
+            temperature: 0.1
+          }
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`API Error: ${res.status}`);
+      }
+
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = JSON.parse(rawText);
+
+      const validCats = CATEGORIES.map(c => c.name);
+      return {
+        date: /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : getDateOffsetStr(0),
+        store: String(parsed.store || '').slice(0, 30),
+        amount: Number(parsed.amount) || null,
+        category: validCats.includes(parsed.category) ? parsed.category : '食費'
+      };
+    };
+
+    /**
+     * 画像ファイル・Blobの共通解析フロー（ファイル選択・ドロップ・クリップボード貼付から呼ばれる）
+     */
+    const processReceiptImage = async (fileOrBlob, labelName = 'スクリーンショット') => {
+      if (!fileOrBlob) return;
+      state.currentImageFile = fileOrBlob;
+
+      const statusBox = document.getElementById('ocr-status-box');
+      const statusTitle = document.getElementById('ocr-status-title');
+      const statusSub = document.getElementById('ocr-status-sub');
+      const previewWrapper = document.getElementById('preview-wrapper');
+      const previewImg = document.getElementById('receipt-preview-img');
+      const previewName = document.getElementById('preview-filename');
+
+      statusBox.classList.remove('hidden');
+
+      try {
+        const prepared = await prepareImage(fileOrBlob);
+
+        // プレビュー表示
+        previewImg.src = prepared.dataUrl;
+        document.getElementById('modal-image-full').src = prepared.dataUrl;
+        previewName.textContent = fileOrBlob.name || `${labelName} (${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })})`;
+        previewWrapper.classList.remove('hidden');
+
+        let result = null;
+        if (state.apiKey) {
+          statusTitle.textContent = 'AI高精度解析中...';
+          statusSub.textContent = 'Google Gemini APIへ直接通信しています';
+          result = await analyzeWithGemini(prepared.base64, prepared.mimeType, state.apiKey);
+        } else {
+          statusTitle.textContent = 'ローカルOCR解析中...';
+          statusSub.textContent = '端末内のみで処理中（外部送信なし）';
+          for (let retry = 0; retry < 20 && typeof Tesseract === 'undefined'; retry++) {
+            await new Promise(r => setTimeout(r, 250));
+          }
+          if (typeof Tesseract === 'undefined') {
+            throw new Error('OCRエンジン読み込みタイムアウト');
+          }
+          const workerRes = await Tesseract.recognize(prepared.dataUrl, 'jpn+eng');
+          result = parseLocalOcrText(workerRes.data.text || '');
+        }
+// ... existing code ... -->
+      const currentMonthInc = getIncomeForMonth(state.year, state.month);
+      const income = currentMonthInc !== null ? currentMonthInc : (Number(state.monthlyIncome) || 0);
+      const maxVal = Math.max(income, ...months.map(x => x.sum), 100000) * 1.12;
+// ... existing code ... -->
+      // 確認モーダル制御
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (confirmAction) confirmAction();
+        closeConfirm();
+      });
+
+      // モーダル背景クリックで閉じる
+      [
+        ['modal-edit-exp', closeEditExpenseModal],
+        ['modal-fixed', closeFixedModal],
+        ['modal-confirm', closeConfirm],
+        ['modal-image', () => {
+          const m = document.getElementById('modal-image');
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        }]
+      ].forEach(([id, closeFn]) => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) closeFn();
+        });
+      });
+    });
+  </script>
+</body>
+</html>
