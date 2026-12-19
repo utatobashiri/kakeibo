@@ -98,7 +98,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-base desktop:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">サクッと家計簿</h1>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200/80">v1.4</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200/80">v1.5</span>
           </div>
           <p class="hidden desktop:block text-[11px] text-slate-400 font-medium">Ctrl+V 貼付・ドロップ・スマホ撮りで爆速記録</p>
         </div>
@@ -398,6 +398,24 @@
           </button>
         </div>
 
+        <!-- 収支・内訳タブ用 クイック同期バー -->
+        <div class="bg-blue-50/70 rounded-2xl px-3.5 py-2.5 border border-blue-200/70 flex flex-wrap items-center justify-between gap-2 max-w-xl mx-auto">
+          <div class="min-w-0">
+            <p class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1">
+              <span>📱⇄💻</span><span>支出内訳・収支を別端末と同期</span>
+            </p>
+            <p class="text-[10px] text-slate-500">内訳メモ付きコピー＆削除反映で合体</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-analytics-sync-copy" class="px-3 py-1.5 rounded-lg bg-[#1a73e8] hover:bg-[#1557b0] active:scale-[0.98] text-white text-[11px] font-extrabold shadow-2xs transition">
+              📤 内訳をコピー
+            </button>
+            <button type="button" id="btn-analytics-sync-paste" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-100/60 active:scale-[0.98] text-[#1a73e8] border border-blue-200 text-[11px] font-extrabold transition">
+              📥 貼付合体
+            </button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 desktop:grid-cols-12 gap-4 desktop:gap-6 items-start">
           <!-- 収支サマリー & 3構造内訳 -->
           <div class="desktop:col-span-6 bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-4">
@@ -505,7 +523,7 @@
                 <span>📱⇄💻</span><span>PC・スマホ データ合体（コピペ同期）</span>
               </h2>
               <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                設定ゼロ・通信ゼロで、増やしたタグ・カテゴリ・プリセット・履歴を消さずに合体できます。
+                設定ゼロ・通信ゼロで、支出・収入の内訳（履歴・削除反映・月別給与・固定費）とタグ・カテゴリ・プリセットを消さずに合体できます。
               </p>
             </div>
           </div>
@@ -523,12 +541,17 @@
             <p class="text-[11px] text-slate-500">
               手順：① コピー → ② LINEやメモで別端末へ送信 → ③ 貼り付けて合体
             </p>
-            <button type="button" id="btn-sync-show-code" class="text-[11px] font-bold text-[#1a73e8] hover:underline shrink-0">
-              文字を表示してコピー
-            </button>
+            <div class="flex items-center gap-3 shrink-0">
+              <button type="button" id="btn-sync-copy-month" class="text-[11px] font-bold text-slate-600 hover:text-[#1a73e8] hover:underline">
+                今月分のみコピー
+              </button>
+              <button type="button" id="btn-sync-show-code" class="text-[11px] font-bold text-[#1a73e8] hover:underline">
+                文字を表示してコピー
+              </button>
+            </div>
           </div>
           <p class="text-[10px] text-slate-400">
-            🔒 重複した支出や固定費は自動で整理されます。セキュリティのためAPIキーは含まれません。
+            🔒 コピー文の先頭にその月の支出内訳サマリーが付くため、LINE上でも中身を確認できます（APIキーは含まれません）。
           </p>
         </div>
 
@@ -673,7 +696,7 @@
 
         <!-- スマホ・PCでの使い方＆アプリ化ガイド -->
         <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-2.5">
-          <h2 class="text-sm font-bold text-slate-800">📱💻 スマホ・PCでの使い方（v1.4）</h2>
+          <h2 class="text-sm font-bold text-slate-800">📱💻 スマホ・PCでの使い方（v1.5）</h2>
           <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
             <p><strong>• スマホでアプリのように使う：</strong> ブラウザで開いた状態で、iPhoneは共有ボタン（□↑）→「ホーム画面に追加」、Androidは右上メニュー（⋮）→「アプリをインストール / ホーム画面に追加」を押すと全画面アプリとして起動できます。</p>
             <p><strong>• PCで使う：</strong> 画面上でそのまま <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-sans font-bold">Ctrl+V</kbd>（Macは <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-sans font-bold">⌘V</kbd>）を押すだけでスクショを即貼り付けできます。</p>
@@ -903,6 +926,8 @@
       </p>
       <textarea id="sync-paste-textarea" rows="5" placeholder="ここを長押し（PCはCtrl+V）して貼り付け..."
         class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1a73e8] focus:bg-white transition"></textarea>
+      <!-- 合体前の内容プレビュー -->
+      <div id="sync-paste-preview" class="hidden rounded-xl border border-blue-200/80 bg-blue-50/60 p-3 text-[11px] text-slate-700 space-y-1 leading-relaxed"></div>
       <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
         <input type="checkbox" id="sync-prefer-incoming-income" class="w-4 h-4 accent-[#1a73e8] rounded">
         <span>同じ月の給与・基準収入は貼り付けた側を優先する</span>
@@ -996,6 +1021,7 @@
       TAGS: 'sakutto_tags_v1',
       CATEGORIES: 'sakutto_categories_v1',
       PRESETS: 'sakutto_presets_v1',
+      DELETED: 'sakutto_deleted_log_v1',
       API_KEY: 'sakutto_gemini_api_key_v1'
     };
 
@@ -1053,6 +1079,7 @@
       fixedAppliedLog: {},
       monthlyIncome: 310000,
       monthlyIncomes: {},
+      deletedLog: { expenses: {} },
       apiKey: '',
       currentImageFile: null
     };
@@ -1173,6 +1200,16 @@
         const key = localStorage.getItem(KEYS.API_KEY);
         if (key) state.apiKey = key;
 
+        const delLog = localStorage.getItem(KEYS.DELETED);
+        if (delLog) {
+          const parsedDel = JSON.parse(delLog);
+          state.deletedLog = {
+            expenses: (parsedDel && parsedDel.expenses && typeof parsedDel.expenses === 'object') ? parsedDel.expenses : {}
+          };
+        } else {
+          state.deletedLog = { expenses: {} };
+        }
+
         // 初回アップグレード時のみ不足している初期設定項目を非破壊で自動補完
         const seedFlagKey = 'sakutto_seed_custom_v14';
         if (localStorage.getItem(seedFlagKey) !== '1') {
@@ -1229,6 +1266,46 @@
     const saveTags = () => localStorage.setItem(KEYS.TAGS, JSON.stringify(state.tags));
     const saveCategories = () => localStorage.setItem(KEYS.CATEGORIES, JSON.stringify(state.categories));
     const savePresets = () => localStorage.setItem(KEYS.PRESETS, JSON.stringify(state.presets));
+
+    // 支出・臨時収入・固定費の重複判定キーを生成（同期＆削除反映で共通利用）
+    const getRecordDedupKey = (e) => {
+      if (!e) return '';
+      if (e.isFixed) {
+        const ym = String(e.date || '').slice(0, 7);
+        const fid = e.fixedId || `${e.store || ''}_${e.amount || 0}`;
+        return `fixed|${ym}|${fid}`;
+      }
+      return `id|${e.id}`;
+    };
+
+    // 削除履歴が増えすぎないよう新しい順に上限件数だけ保持
+    const pruneDeletedExpensesMap = (mapObj, maxEntries = 300) => {
+      const entries = Object.entries(mapObj || {}).filter(([k, ts]) => k && Number(ts) > 0);
+      if (entries.length <= maxEntries) {
+        return Object.fromEntries(entries);
+      }
+      entries.sort((a, b) => Number(b[1]) - Number(a[1]));
+      return Object.fromEntries(entries.slice(0, maxEntries));
+    };
+
+    const saveDeletedLog = () => {
+      state.deletedLog.expenses = pruneDeletedExpensesMap(state.deletedLog.expenses, 300);
+      localStorage.setItem(KEYS.DELETED, JSON.stringify(state.deletedLog));
+    };
+
+    const recordDeletedExpense = (item) => {
+      if (!item) return;
+      const key = getRecordDedupKey(item);
+      if (!key) return;
+      if (!state.deletedLog || typeof state.deletedLog !== 'object') {
+        state.deletedLog = { expenses: {} };
+      }
+      if (!state.deletedLog.expenses || typeof state.deletedLog.expenses !== 'object') {
+        state.deletedLog.expenses = {};
+      }
+      state.deletedLog.expenses[key] = Date.now();
+      saveDeletedLog();
+    };
 
     // 指定した年月（YYYY-MM）の給与を取得（未設定ならnull）
     const getIncomeForMonth = (y, m) => {
@@ -1961,10 +2038,12 @@
       listEl.querySelectorAll('.btn-del-exp').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-del-id');
+          const target = state.expenses.find(e => e.id === id);
+          if (target) recordDeletedExpense(target);
           state.expenses = state.expenses.filter(e => e.id !== id);
           saveExpenses();
           renderAll();
-          showToast('記録を削除しました');
+          showToast('記録を削除しました（同期時にも反映されます）');
         });
       });
     };
@@ -2477,18 +2556,103 @@
     const SYNC_PREFIX = 'SAKUTTO_SYNC_V1:';
 
     // 同期・バックアップ共通のデータ構造を生成（セキュリティ上APIキーは除外）
-    const buildSyncPayload = () => ({
-      version: '1.4',
-      exportedAt: new Date().toISOString(),
-      expenses: state.expenses,
-      fixedCosts: state.fixedCosts,
-      fixedAppliedLog: state.fixedAppliedLog,
-      monthlyIncome: state.monthlyIncome,
-      monthlyIncomes: state.monthlyIncomes,
-      categories: state.categories,
-      presets: state.presets,
-      tags: state.tags
-    });
+    const buildSyncPayload = (scope = 'all') => {
+      const mk = getMonthKey(state.year, state.month);
+      if (scope === 'month') {
+        const monthExpenses = state.expenses.filter(e => e.date && e.date.startsWith(mk));
+        const monthIncomes = {};
+        if (Object.prototype.hasOwnProperty.call(state.monthlyIncomes, mk)) {
+          monthIncomes[mk] = state.monthlyIncomes[mk];
+        }
+        const monthApplied = {};
+        if (Array.isArray(state.fixedAppliedLog[mk])) {
+          monthApplied[mk] = state.fixedAppliedLog[mk];
+        }
+        const monthDeleted = {};
+        const monthIds = new Set(monthExpenses.map(e => `id|${e.id}`));
+        const nowTs = Date.now();
+        Object.entries(state.deletedLog?.expenses || {}).forEach(([k, ts]) => {
+          // 当月の固定費削除、または直近30日以内の削除履歴のみ同梱
+          if (k.startsWith(`fixed|${mk}|`) || monthIds.has(k) || (nowTs - Number(ts) < 30 * 24 * 60 * 60 * 1000)) {
+            monthDeleted[k] = ts;
+          }
+        });
+        return {
+          version: '1.5',
+          scope: 'month',
+          targetMonth: mk,
+          exportedAt: new Date().toISOString(),
+          expenses: monthExpenses,
+          fixedCosts: state.fixedCosts,
+          fixedAppliedLog: monthApplied,
+          monthlyIncome: state.monthlyIncome,
+          monthlyIncomes: monthIncomes,
+          categories: state.categories,
+          presets: state.presets,
+          tags: state.tags,
+          deletedLog: { expenses: monthDeleted }
+        };
+      }
+      return {
+        version: '1.5',
+        scope: 'all',
+        exportedAt: new Date().toISOString(),
+        expenses: state.expenses,
+        fixedCosts: state.fixedCosts,
+        fixedAppliedLog: state.fixedAppliedLog,
+        monthlyIncome: state.monthlyIncome,
+        monthlyIncomes: state.monthlyIncomes,
+        categories: state.categories,
+        presets: state.presets,
+        tags: state.tags,
+        deletedLog: state.deletedLog
+      };
+    };
+
+    // 同期テキスト先頭に添える「LINE上で確認できる表示月の収支・支出内訳サマリー」
+    const buildSyncReadableHeader = (payload, scope = 'all') => {
+      const mk = getMonthKey(state.year, state.month);
+      const monthRecs = state.expenses.filter(e => e.date && e.date.startsWith(mk));
+      const expItems = monthRecs.filter(e => e.type !== 'income');
+      const incItems = monthRecs.filter(e => e.type === 'income');
+
+      const totalExp = expItems.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const extraInc = incItems.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const baseSal = getIncomeForMonth(state.year, state.month);
+      const totalInc = (baseSal || 0) + extraInc;
+
+      const catMap = {};
+      expItems.forEach(e => {
+        const key = e.category || 'その他';
+        catMap[key] = (catMap[key] || 0) + (Number(e.amount) || 0);
+      });
+      const catLines = Object.entries(catMap)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, sum]) => `${name} ${formatYen(sum)}`);
+
+      const scopeLabel = scope === 'month'
+        ? `${state.year}年${state.month}月分のみ`
+        : `全データ（${state.year}年${state.month}月内訳）`;
+      const lines = [`【サクッと家計簿 同期】${scopeLabel}`];
+
+      if (baseSal !== null || incItems.length > 0) {
+        const bal = totalInc - totalExp;
+        lines.push(`収入 ${formatYen(totalInc)} / 支出 ${formatYen(totalExp)} / 収支 ${(bal >= 0 ? '+' : '') + formatYen(bal)}`);
+      } else {
+        lines.push(`支出合計 ${formatYen(totalExp)}（${expItems.length}件）`);
+      }
+
+      if (catLines.length > 0) {
+        lines.push(`内訳: ${catLines.join('・')}`);
+      } else {
+        lines.push('内訳: この月の支出はまだありません');
+      }
+
+      const recCount = Array.isArray(payload.expenses) ? payload.expenses.length : 0;
+      lines.push(`同期件数: 記録${recCount}件 / カテゴリ${state.categories.length} / タグ${state.tags.length}`);
+      lines.push('---');
+      return lines.join('\n');
+    };
 
     // UTF-8（日本語・絵文字対応）で改行なしの同期テキストへ変換
     const encodeSyncString = (obj) => {
@@ -2501,14 +2665,22 @@
       return SYNC_PREFIX + btoa(bin);
     };
 
-    // 同期テキスト（余計な文章・改行混入OK）または生JSONを解析
+    const buildSyncText = (scope = 'all') => {
+      const payload = buildSyncPayload(scope);
+      return `${buildSyncReadableHeader(payload, scope)}\n${encodeSyncString(payload)}`;
+    };
+
+    // 同期テキスト（内訳サマリー・改行・前後メモ混入OK）または生JSONを解析
     const decodeSyncString = (raw) => {
       const text = (raw || '').trim();
       if (!text) throw new Error('EMPTY');
-      const compact = text.replace(/\s+/g, '');
-      const match = compact.match(/SAKUTTO_SYNC_V1:([A-Za-z0-9+/=]+)/);
-      if (match) {
-        const bin = atob(match[1]);
+      const idx = text.indexOf(SYNC_PREFIX);
+      if (idx !== -1) {
+        const rawAfter = text.slice(idx + SYNC_PREFIX.length).trimStart();
+        const tokenBlock = rawAfter.split(/\r?\n\s*\r?\n|[ \t]+/)[0];
+        const b64Match = tokenBlock.replace(/[\r\n]/g, '').match(/^([A-Za-z0-9+/=]+)/);
+        if (!b64Match) throw new Error('INVALID_BASE64');
+        const bin = atob(b64Match[1]);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) {
           bytes[i] = bin.charCodeAt(i);
@@ -2521,46 +2693,95 @@
 
     // iFrame・スマホブラウザ制限に強いクリップボードコピー処理
     const copyTextReliable = (text) => {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '0';
-      ta.style.left = '-9999px';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      ta.setSelectionRange(0, text.length);
-      let ok = false;
       try {
-        ok = document.execCommand('copy');
+        const prevActive = document.activeElement;
+        const ta = document.createElement('textarea');
+        ta.value = String(text ?? '');
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.width = '2em';
+        ta.style.height = '2em';
+        ta.style.padding = '0';
+        ta.style.border = 'none';
+        ta.style.outline = 'none';
+        ta.style.boxShadow = 'none';
+        ta.style.background = 'transparent';
+        ta.style.opacity = '0.01';
+        ta.style.fontSize = '16px';
+        document.body.appendChild(ta);
+
+        const isIOS = /iP(ad|hone|od)/i.test(navigator.userAgent);
+        if (isIOS) {
+          const range = document.createRange();
+          range.selectNodeContents(ta);
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+          ta.setSelectionRange(0, ta.value.length);
+        } else {
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+        }
+
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (prevActive && typeof prevActive.focus === 'function') {
+          try {
+            prevActive.focus({ preventScroll: true });
+          } catch (_) {
+            // フォーカス復元失敗は無視
+          }
+        }
+        return Boolean(ok);
       } catch (e) {
-        ok = false;
+        console.warn('execCommand copy failed:', e);
+        return false;
       }
-      document.body.removeChild(ta);
-      return ok;
     };
 
-    // 既存データと受信データを重複排除しつつ合体（マージ）する
-    const mergeSyncData = (incoming, preferIncomingIncome = false) => {
+    // 既存データと受信データを重複排除＆削除反映しつつ合体（dryRun=true で事前プレビュー）
+    const mergeSyncData = (incoming, preferIncomingIncome = false, dryRun = false) => {
+      const target = dryRun
+        ? JSON.parse(JSON.stringify({
+            categories: state.categories,
+            tags: state.tags,
+            presets: state.presets,
+            fixedCosts: state.fixedCosts,
+            fixedAppliedLog: state.fixedAppliedLog,
+            expenses: state.expenses,
+            monthlyIncomes: state.monthlyIncomes,
+            monthlyIncome: state.monthlyIncome,
+            deletedLog: state.deletedLog
+          }))
+        : state;
+
       const stats = {
         expensesAdded: 0,
         expensesUpdated: 0,
+        expensesDeleted: 0,
         catsAdded: 0,
         tagsAdded: 0,
         presetsAdded: 0,
         presetsUpdated: 0,
         fixedAdded: 0,
-        incomesMerged: 0
+        incomesMerged: 0,
+        incomingExpenseCount: 0,
+        incomingExpenseTotal: 0,
+        scope: incoming.scope || 'all',
+        targetMonth: incoming.targetMonth || ''
       };
 
       // 1. カテゴリ合体（カテゴリ名で重複チェック）
       if (Array.isArray(incoming.categories)) {
-        const existingCatNames = new Set(state.categories.map(c => c.name));
+        const existingCatNames = new Set(target.categories.map(c => c.name));
         incoming.categories.forEach(cat => {
           if (cat && cat.name && !existingCatNames.has(cat.name)) {
-            state.categories.push({
+            target.categories.push({
               name: String(cat.name),
               color: cat.color || '#64748b',
               badgeBg: cat.badgeBg || 'bg-slate-100 text-slate-700',
@@ -2575,15 +2796,15 @@
 
       // 2. タグ合体（和集合・固定タグ保護）
       if (Array.isArray(incoming.tags)) {
-        const beforeCount = state.tags.length;
-        state.tags = [...new Set(['amazon', 'フードウェイ', ...state.tags, ...incoming.tags.map(t => String(t).trim()).filter(Boolean)])];
-        stats.tagsAdded = Math.max(0, state.tags.length - beforeCount);
+        const beforeCount = target.tags.length;
+        target.tags = [...new Set(['amazon', 'フードウェイ', ...target.tags, ...incoming.tags.map(t => String(t).trim()).filter(Boolean)])];
+        stats.tagsAdded = Math.max(0, target.tags.length - beforeCount);
       }
 
       // 3. プリセット合体（ID一致なら更新時刻で判定、別IDなら内容重複を回避）
       if (Array.isArray(incoming.presets)) {
-        const presetById = new Map(state.presets.map(p => [p.id, p]));
-        const presetSigs = new Set(state.presets.map(p => `${p.label}|${p.amount}|${p.category}|${p.tag || ''}`));
+        const presetById = new Map(target.presets.map(p => [p.id, p]));
+        const presetSigs = new Set(target.presets.map(p => `${p.label}|${p.amount}|${p.category}|${p.tag || ''}`));
         incoming.presets.forEach(p => {
           if (!p || !p.label) return;
           if (p.id && presetById.has(p.id)) {
@@ -2600,7 +2821,7 @@
               ...p,
               id: p.id || `preset_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
             };
-            state.presets.push(newPreset);
+            target.presets.push(newPreset);
             presetSigs.add(sig);
             presetById.set(newPreset.id, newPreset);
             stats.presetsAdded++;
@@ -2610,8 +2831,8 @@
 
       // 4. 固定費テンプレート合体
       if (Array.isArray(incoming.fixedCosts)) {
-        const fixedById = new Map(state.fixedCosts.map(f => [f.id, f]));
-        const fixedSigs = new Set(state.fixedCosts.map(f => `${f.name}|${f.amount}|${f.category}`));
+        const fixedById = new Map(target.fixedCosts.map(f => [f.id, f]));
+        const fixedSigs = new Set(target.fixedCosts.map(f => `${f.name}|${f.amount}|${f.category}`));
         incoming.fixedCosts.forEach(fc => {
           if (!fc || !fc.name) return;
           if (fc.id && fixedById.has(fc.id)) {
@@ -2627,7 +2848,7 @@
               ...fc,
               id: fc.id || `fixed_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
             };
-            state.fixedCosts.push(newFc);
+            target.fixedCosts.push(newFc);
             fixedSigs.add(sig);
             fixedById.set(newFc.id, newFc);
             stats.fixedAdded++;
@@ -2639,35 +2860,82 @@
       if (incoming.fixedAppliedLog && typeof incoming.fixedAppliedLog === 'object') {
         Object.entries(incoming.fixedAppliedLog).forEach(([mk, ids]) => {
           if (!Array.isArray(ids)) return;
-          const curIds = Array.isArray(state.fixedAppliedLog[mk]) ? state.fixedAppliedLog[mk] : [];
-          state.fixedAppliedLog[mk] = [...new Set([...curIds, ...ids])];
+          const curIds = Array.isArray(target.fixedAppliedLog[mk]) ? target.fixedAppliedLog[mk] : [];
+          target.fixedAppliedLog[mk] = [...new Set([...curIds, ...ids])];
         });
       }
 
+      // 5.5 削除履歴（Tombstone）合体：別端末で消した支出が復活しないよう反映
+      if (!target.deletedLog || typeof target.deletedLog !== 'object') {
+        target.deletedLog = { expenses: {} };
+      }
+      if (!target.deletedLog.expenses || typeof target.deletedLog.expenses !== 'object') {
+        target.deletedLog.expenses = {};
+      }
+      if (incoming.deletedLog && incoming.deletedLog.expenses && typeof incoming.deletedLog.expenses === 'object') {
+        Object.entries(incoming.deletedLog.expenses).forEach(([k, ts]) => {
+          const incTs = Number(ts) || 0;
+          if (k && incTs > Number(target.deletedLog.expenses[k] || 0)) {
+            target.deletedLog.expenses[k] = incTs;
+          }
+        });
+      }
+      const delMap = target.deletedLog.expenses;
+
+      const isDeletedRecord = (rec, delTs) => {
+        if (!delTs || delTs <= 0) return false;
+        // 自動生成固定費は未編集なら端末間の時刻差にかかわらず削除を優先
+        if (rec.isFixed) {
+          const editedAt = Number(rec.updatedAt || 0);
+          return editedAt > 0 ? delTs > editedAt : true;
+        }
+        const recTs = Number(rec.updatedAt || rec.createdAt || 0);
+        return delTs > recTs;
+      };
+
+      const keptExpenses = [];
+      target.expenses.forEach(e => {
+        if (!e) return;
+        const k = getRecordDedupKey(e);
+        if (isDeletedRecord(e, Number(delMap[k] || 0))) {
+          stats.expensesDeleted++;
+          if (e.isFixed && e.fixedId) {
+            const ym = String(e.date || '').slice(0, 7);
+            if (ym) {
+              if (!target.fixedAppliedLog[ym]) target.fixedAppliedLog[ym] = [];
+              if (!target.fixedAppliedLog[ym].includes(e.fixedId)) {
+                target.fixedAppliedLog[ym].push(e.fixedId);
+              }
+            }
+          }
+        } else {
+          keptExpenses.push(e);
+        }
+      });
+      target.expenses = keptExpenses;
+
       // 6. 支出・臨時収入履歴合体（固定費は「年月×fixedId」で2重計上を防止）
       if (Array.isArray(incoming.expenses)) {
-        const getDedupKey = (e) => {
-          if (e.isFixed) {
-            const ym = String(e.date || '').slice(0, 7);
-            const fid = e.fixedId || `${e.store || ''}_${e.amount || 0}`;
-            return `fixed|${ym}|${fid}`;
-          }
-          return `id|${e.id}`;
-        };
+        const incExpsOnly = incoming.expenses.filter(e => e && e.type !== 'income');
+        stats.incomingExpenseCount = incExpsOnly.length;
+        stats.incomingExpenseTotal = incExpsOnly.reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
         const mapByKey = new Map();
-        state.expenses.forEach(e => {
+        target.expenses.forEach(e => {
           if (e && (e.id || e.isFixed)) {
-            mapByKey.set(getDedupKey(e), e);
+            mapByKey.set(getRecordDedupKey(e), e);
           }
         });
 
         incoming.expenses.forEach(inc => {
           if (!inc || (!inc.id && !inc.isFixed)) return;
-          const key = getDedupKey(inc);
+          const key = getRecordDedupKey(inc);
+          if (isDeletedRecord(inc, Number(delMap[key] || 0))) {
+            return;
+          }
           if (!mapByKey.has(key)) {
             const cloned = { ...inc };
-            state.expenses.push(cloned);
+            target.expenses.push(cloned);
             mapByKey.set(key, cloned);
             stats.expensesAdded++;
           } else {
@@ -2689,10 +2957,10 @@
       if (incoming.monthlyIncomes && typeof incoming.monthlyIncomes === 'object') {
         Object.entries(incoming.monthlyIncomes).forEach(([mk, val]) => {
           if (val === '' || val === null || val === undefined) return;
-          const hasLocal = Object.prototype.hasOwnProperty.call(state.monthlyIncomes, mk) &&
-            state.monthlyIncomes[mk] !== '' && state.monthlyIncomes[mk] !== null;
-          if (!hasLocal || (preferIncomingIncome && Number(state.monthlyIncomes[mk]) !== Number(val))) {
-            state.monthlyIncomes[mk] = Math.max(0, Number(val) || 0);
+          const hasLocal = Object.prototype.hasOwnProperty.call(target.monthlyIncomes, mk) &&
+            target.monthlyIncomes[mk] !== '' && target.monthlyIncomes[mk] !== null;
+          if (!hasLocal || (preferIncomingIncome && Number(target.monthlyIncomes[mk]) !== Number(val))) {
+            target.monthlyIncomes[mk] = Math.max(0, Number(val) || 0);
             stats.incomesMerged++;
           }
         });
@@ -2700,22 +2968,26 @@
 
       // 8. 基準の手取り収入
       if (typeof incoming.monthlyIncome === 'number' && preferIncomingIncome) {
-        state.monthlyIncome = Math.max(0, incoming.monthlyIncome);
-        localStorage.setItem(KEYS.INCOME, String(state.monthlyIncome));
+        target.monthlyIncome = Math.max(0, incoming.monthlyIncome);
+        if (!dryRun) {
+          localStorage.setItem(KEYS.INCOME, String(state.monthlyIncome));
+        }
       }
 
-      if (!state.categories.some(c => c.name === state.selectedCategory)) {
-        state.selectedCategory = state.categories[0]?.name || '食費';
+      if (!dryRun) {
+        if (!state.categories.some(c => c.name === state.selectedCategory)) {
+          state.selectedCategory = state.categories[0]?.name || '食費';
+        }
+        saveExpenses();
+        saveFixedCosts();
+        saveFixedApplied();
+        saveMonthlyIncomes();
+        saveTags();
+        saveCategories();
+        savePresets();
+        saveDeletedLog();
+        renderAll();
       }
-
-      saveExpenses();
-      saveFixedCosts();
-      saveFixedApplied();
-      saveMonthlyIncomes();
-      saveTags();
-      saveCategories();
-      savePresets();
-      renderAll();
 
       return stats;
     };
@@ -2724,9 +2996,63 @@
       return `支出・収入 ${state.expenses.length}件 ／ カテゴリ ${state.categories.length}個 ／ タグ ${state.tags.length}個 ／ プリセット ${state.presets.length}個`;
     };
 
+    // 貼付モーダル内で合体される支出内訳と差分件数を事前プレビュー
+    const updateSyncPastePreview = () => {
+      const box = document.getElementById('sync-paste-preview');
+      const raw = document.getElementById('sync-paste-textarea').value;
+      const preferIncome = document.getElementById('sync-prefer-incoming-income').checked;
+      if (!raw.trim()) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      try {
+        const parsed = decodeSyncString(raw);
+        if (!parsed || typeof parsed !== 'object') throw new Error('INVALID');
+        const p = mergeSyncData(parsed, preferIncome, true);
+
+        const scopeText = p.scope === 'month' && p.targetMonth
+          ? `${p.targetMonth.replace('-', '年')}月分のみ`
+          : '全期間データ';
+        const diffParts = [];
+        if (p.expensesAdded > 0) diffParts.push(`記録 +${p.expensesAdded}件`);
+        if (p.expensesUpdated > 0) diffParts.push(`更新 ${p.expensesUpdated}件`);
+        if (p.expensesDeleted > 0) diffParts.push(`削除反映 ${p.expensesDeleted}件`);
+        if (p.catsAdded > 0) diffParts.push(`カテゴリ +${p.catsAdded}`);
+        if (p.tagsAdded > 0) diffParts.push(`タグ +${p.tagsAdded}`);
+        if (p.presetsAdded > 0) diffParts.push(`プリセット +${p.presetsAdded}`);
+        if (p.presetsUpdated > 0) diffParts.push(`プリセット更新 ${p.presetsUpdated}`);
+        if (p.fixedAdded > 0) diffParts.push(`固定費 +${p.fixedAdded}`);
+        if (p.incomesMerged > 0) diffParts.push(`月給与 ${p.incomesMerged}ヶ月分`);
+
+        const catSums = {};
+        (Array.isArray(parsed.expenses) ? parsed.expenses : []).forEach(e => {
+          if (!e || e.type === 'income') return;
+          const cat = e.category || 'その他';
+          catSums[cat] = (catSums[cat] || 0) + (Number(e.amount) || 0);
+        });
+        const topCats = Object.entries(catSums)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 4)
+          .map(([c, s]) => `${escapeHtml(c)} ${formatYen(s)}`)
+          .join(' / ');
+
+        box.className = 'rounded-xl border border-blue-200/80 bg-blue-50/70 p-3 text-[11px] text-slate-700 space-y-1 leading-relaxed';
+        box.innerHTML = `
+          <p class="font-extrabold text-[#1a73e8]">読取OK：${escapeHtml(scopeText)}（支出 ${p.incomingExpenseCount}件・${formatYen(p.incomingExpenseTotal)}）</p>
+          ${topCats ? `<p class="text-slate-600 truncate">内訳：${topCats}</p>` : ''}
+          <p class="font-bold text-slate-800">${diffParts.length > 0 ? `反映予定：${escapeHtml(diffParts.join(' / '))}` : '差分なし（この端末とすでに同じ状態です）'}</p>
+        `;
+      } catch (err) {
+        box.className = 'rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-[11px] text-rose-700 font-bold';
+        box.textContent = '同期テキストをまだ認識できません。全文を貼り付けてください。';
+      }
+    };
+
     const openSyncPasteModal = () => {
       document.getElementById('sync-paste-textarea').value = '';
       document.getElementById('sync-prefer-incoming-income').checked = false;
+      updateSyncPastePreview();
       const m = document.getElementById('modal-sync-paste');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -2739,11 +3065,12 @@
       m.classList.remove('flex');
     };
 
-    const openSyncCopyModal = (syncText) => {
+    const openSyncCopyModal = (syncText, scope = 'all') => {
       const ta = document.getElementById('sync-copy-textarea');
       ta.value = syncText;
+      const scopeLabel = scope === 'month' ? `${state.year}年${state.month}月分の内訳` : getSyncSummaryText();
       document.getElementById('sync-copy-summary').textContent =
-        `現在のデータ（${getSyncSummaryText()}）です。全選択してコピーし、別端末へ送ってください。`;
+        `現在のデータ（${scopeLabel}）＋内訳メモです。全選択してコピーし、別端末へ送ってください。`;
       const m = document.getElementById('modal-sync-copy');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -3311,26 +3638,30 @@
         showToast('APIキーを削除しました（ローカルOCRモード）');
       });
 
-      // 設定タブ：PC・スマホ コピペ合体同期
-      document.getElementById('btn-sync-copy').addEventListener('click', () => {
+      // 設定タブ・収支内訳タブ共通：PC・スマホ コピペ合体同期
+      const handleSyncCopy = (scope = 'all') => {
         try {
-          const syncText = encodeSyncString(buildSyncPayload());
+          const syncText = buildSyncText(scope);
           if (copyTextReliable(syncText)) {
-            showToast(`コピー完了（${getSyncSummaryText()}）`);
+            const label = scope === 'month' ? `${state.year}年${state.month}月分` : '全データ';
+            showToast(`${label}＋内訳サマリーをコピーしました！`);
           } else {
-            openSyncCopyModal(syncText);
+            openSyncCopyModal(syncText, scope);
             showToast('自動コピーできないため、表示した枠からコピーしてください');
           }
         } catch (err) {
           console.error('Sync copy error:', err);
           showToast('同期データの作成に失敗しました');
         }
-      });
+      };
+
+      document.getElementById('btn-sync-copy').addEventListener('click', () => handleSyncCopy('all'));
+      document.getElementById('btn-analytics-sync-copy').addEventListener('click', () => handleSyncCopy('all'));
+      document.getElementById('btn-sync-copy-month').addEventListener('click', () => handleSyncCopy('month'));
 
       document.getElementById('btn-sync-show-code').addEventListener('click', () => {
         try {
-          const syncText = encodeSyncString(buildSyncPayload());
-          openSyncCopyModal(syncText);
+          openSyncCopyModal(buildSyncText('all'), 'all');
         } catch (err) {
           showToast('同期データの作成に失敗しました');
         }
@@ -3356,7 +3687,10 @@
       });
 
       document.getElementById('btn-sync-open-paste').addEventListener('click', openSyncPasteModal);
+      document.getElementById('btn-analytics-sync-paste').addEventListener('click', openSyncPasteModal);
       document.getElementById('btn-cancel-sync-paste').addEventListener('click', closeSyncPasteModal);
+      document.getElementById('sync-paste-textarea').addEventListener('input', updateSyncPastePreview);
+      document.getElementById('sync-prefer-incoming-income').addEventListener('change', updateSyncPastePreview);
 
       document.getElementById('btn-paste-sync-clipboard').addEventListener('click', async () => {
         const ta = document.getElementById('sync-paste-textarea');
@@ -3367,6 +3701,7 @@
           const text = await navigator.clipboard.readText();
           if (text) {
             ta.value = text;
+            updateSyncPastePreview();
             showToast('クリップボードから貼り付けました');
           } else {
             showToast('クリップボードが空でした');
@@ -3385,12 +3720,13 @@
           if (!parsed || typeof parsed !== 'object') {
             throw new Error('INVALID_FORMAT');
           }
-          const s = mergeSyncData(parsed, preferIncome);
+          const s = mergeSyncData(parsed, preferIncome, false);
           closeSyncPasteModal();
 
           const parts = [];
           if (s.expensesAdded > 0) parts.push(`記録+${s.expensesAdded}`);
           if (s.expensesUpdated > 0) parts.push(`更新${s.expensesUpdated}`);
+          if (s.expensesDeleted > 0) parts.push(`削除反映${s.expensesDeleted}`);
           if (s.catsAdded > 0) parts.push(`カテゴリ+${s.catsAdded}`);
           if (s.tagsAdded > 0) parts.push(`タグ+${s.tagsAdded}`);
           if (s.presetsAdded > 0) parts.push(`プリセット+${s.presetsAdded}`);
@@ -3436,6 +3772,9 @@
             if (Array.isArray(parsed.presets)) {
               state.presets = parsed.presets;
             }
+            if (parsed.deletedLog && parsed.deletedLog.expenses && typeof parsed.deletedLog.expenses === 'object') {
+              state.deletedLog = { expenses: parsed.deletedLog.expenses };
+            }
             saveExpenses();
             saveFixedCosts();
             saveFixedApplied();
@@ -3443,6 +3782,7 @@
             saveTags();
             saveCategories();
             savePresets();
+            saveDeletedLog();
             localStorage.setItem(KEYS.INCOME, String(state.monthlyIncome));
             renderAll();
             showToast('JSONバックアップから復元しました');
@@ -3475,6 +3815,7 @@
             state.fixedAppliedLog = {};
             state.monthlyIncome = 310000;
             state.monthlyIncomes = {};
+            state.deletedLog = { expenses: {} };
             state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
             state.presets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
             state.selectedCategory = '食費';
