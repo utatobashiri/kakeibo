@@ -98,7 +98,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-base desktop:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">サクッと家計簿</h1>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200/80">v1.2</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200/80">v1.4</span>
           </div>
           <p class="hidden desktop:block text-[11px] text-slate-400 font-medium">Ctrl+V 貼付・ドロップ・スマホ撮りで爆速記録</p>
         </div>
@@ -497,6 +497,41 @@
            ===================================================================== -->
       <section id="tab-settings" class="hidden max-w-2xl mx-auto space-y-4">
 
+        <!-- PC・スマホ データ合体（コピペ同期）カード -->
+        <div class="bg-gradient-to-br from-blue-50/90 to-white rounded-2xl p-4 desktop:p-5 border border-blue-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span>📱⇄💻</span><span>PC・スマホ データ合体（コピペ同期）</span>
+              </h2>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                設定ゼロ・通信ゼロで、増やしたタグ・カテゴリ・プリセット・履歴を消さずに合体できます。
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="btn-sync-copy" class="py-3 px-4 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] active:scale-[0.99] text-white text-xs font-extrabold shadow-xs flex items-center justify-center gap-1.5 transition">
+              <span>📤</span><span>同期用データをコピー</span>
+            </button>
+            <button type="button" id="btn-sync-open-paste" class="py-3 px-4 rounded-xl bg-white hover:bg-blue-50 active:scale-[0.99] text-[#1a73e8] border-2 border-[#1a73e8]/30 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+              <span>📥</span><span>貼り付けて合体する</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+            <p class="text-[11px] text-slate-500">
+              手順：① コピー → ② LINEやメモで別端末へ送信 → ③ 貼り付けて合体
+            </p>
+            <button type="button" id="btn-sync-show-code" class="text-[11px] font-bold text-[#1a73e8] hover:underline shrink-0">
+              文字を表示してコピー
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400">
+            🔒 重複した支出や固定費は自動で整理されます。セキュリティのためAPIキーは含まれません。
+          </p>
+        </div>
+
         <!-- デフォルト手取り収入設定（未入力月の基準・一括反映用） -->
         <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-2.5">
           <div>
@@ -638,11 +673,11 @@
 
         <!-- スマホ・PCでの使い方＆アプリ化ガイド -->
         <div class="bg-white rounded-2xl p-4 desktop:p-5 border border-slate-200/80 shadow-xs space-y-2.5">
-          <h2 class="text-sm font-bold text-slate-800">📱💻 スマホ・PCでの使い方（v1.0）</h2>
+          <h2 class="text-sm font-bold text-slate-800">📱💻 スマホ・PCでの使い方（v1.4）</h2>
           <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
             <p><strong>• スマホでアプリのように使う：</strong> ブラウザで開いた状態で、iPhoneは共有ボタン（□↑）→「ホーム画面に追加」、Androidは右上メニュー（⋮）→「アプリをインストール / ホーム画面に追加」を押すと全画面アプリとして起動できます。</p>
             <p><strong>• PCで使う：</strong> 画面上でそのまま <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-sans font-bold">Ctrl+V</kbd>（Macは <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-700 font-sans font-bold">⌘V</kbd>）を押すだけでスクショを即貼り付けできます。</p>
-            <p><strong>• 端末間のデータ移行：</strong> プライバシー保護のためデータは各端末のブラウザ内に保存されます。PCとスマホ間でデータを移す場合は下の「JSON保存」→「JSON復元」をご利用ください。</p>
+            <p><strong>• 端末間のデータ合体：</strong> 設定タブ上部の「同期用データをコピー」→「貼り付けて合体する」で、LINEやメモ経由で簡単に両方のデータをまとめられます（ファイル保存での「JSON保存」→「JSON復元」も引き続き利用できます）。</p>
           </div>
         </div>
 
@@ -676,218 +711,224 @@
 
     </main>
 
-    <!-- =====================================================================
-         モバイル用下部固定ナビゲーションタブ（900px未満で表示）
-         ===================================================================== -->
-    <nav class="desktop:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 nav-safe" aria-label="モバイルナビゲーション">
+    <!-- モバイル用下部固定ナビゲーション（900px未満で表示） -->
+    <nav class="desktop:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200/80 nav-safe" aria-label="モバイルナビゲーション">
       <div class="grid grid-cols-3 h-16">
         <button type="button" data-nav="input" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[#1a73e8] font-bold transition">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"></path></svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
           <span class="text-[11px]">入力</span>
         </button>
         <button type="button" data-nav="analytics" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
           <span class="text-[11px]">収支・内訳</span>
         </button>
         <button type="button" data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium transition">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
           <span class="text-[11px]">設定</span>
         </button>
       </div>
     </nav>
+  </div>
 
+  <!-- =====================================================================
+       記録編集モーダル（支出・臨時収入）
+       ===================================================================== -->
+  <div id="modal-edit-exp" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <form id="edit-exp-form" class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-3.5 shadow-xl">
+      <h3 id="edit-exp-modal-title" class="text-base font-bold text-slate-900">記録を編集</h3>
+      <input type="hidden" id="edit-exp-id">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="edit-exp-date" class="block text-xs font-bold text-slate-600 mb-1">日付</label>
+          <input type="date" id="edit-exp-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        </div>
+        <div>
+          <label for="edit-exp-amount" class="block text-xs font-bold text-slate-600 mb-1">金額（円）</label>
+          <input type="number" id="edit-exp-amount" inputmode="numeric" min="1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+        </div>
+      </div>
+      <div id="edit-exp-cat-group">
+        <label for="edit-exp-category" class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
+        <select id="edit-exp-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+      </div>
+      <div id="edit-exp-tag-group">
+        <label class="block text-xs font-bold text-slate-600 mb-1">タグ</label>
+        <div id="edit-exp-tag-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div>
+        <label for="edit-exp-store" class="block text-xs font-bold text-slate-600 mb-1">店名・メモ</label>
+        <input type="text" id="edit-exp-store" placeholder="店名・メモ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-edit-exp" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">更新する</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =====================================================================
+       固定費追加・編集モーダル
+       ===================================================================== -->
+  <div id="modal-fixed" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <form id="fixed-form" class="bg-white rounded-2xl w-full max-w-[380px] p-5 space-y-3.5 shadow-xl">
+      <h3 id="fixed-modal-title" class="text-base font-bold text-slate-900">固定費を追加</h3>
+      <input type="hidden" id="fixed-edit-id">
+      <div>
+        <label for="fixed-name" class="block text-xs font-bold text-slate-600 mb-1">項目名</label>
+        <input type="text" id="fixed-name" required placeholder="例：家賃・ネット代" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      </div>
+      <div>
+        <label for="fixed-amount" class="block text-xs font-bold text-slate-600 mb-1">金額（円）</label>
+        <input type="number" id="fixed-amount" inputmode="numeric" min="1" required placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+      </div>
+      <div>
+        <label for="fixed-category" class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
+        <select id="fixed-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-fixed" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">保存する</button>
+      </div>
+    </form>
   </div>
 
   <!-- =====================================================================
        新規タグ追加モーダル
        ===================================================================== -->
   <div id="modal-add-tag" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[360px] p-5 space-y-4 shadow-xl">
+    <form id="quick-tag-form" class="bg-white rounded-2xl w-full max-w-[340px] p-5 space-y-3.5 shadow-xl">
       <h3 class="text-base font-bold text-slate-900">新しいタグを追加</h3>
-      <form id="quick-tag-form" class="space-y-3">
-        <div>
-          <label for="quick-tag-input" class="block text-xs font-bold text-slate-600 mb-1">タグ名</label>
-          <input type="text" id="quick-tag-input" placeholder="例：楽天、PayPay、薬局" required
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" id="btn-cancel-quick-tag" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">追加して選択</button>
-        </div>
-      </form>
-    </div>
+      <input type="text" id="quick-tag-input" required placeholder="例：楽天、コストコ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-quick-tag" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">追加する</button>
+      </div>
+    </form>
   </div>
 
   <!-- =====================================================================
        新規カテゴリ追加モーダル
        ===================================================================== -->
   <div id="modal-add-category" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[380px] p-5 space-y-4 shadow-xl">
+    <form id="quick-category-form" class="bg-white rounded-2xl w-full max-w-[360px] p-5 space-y-3.5 shadow-xl">
       <h3 class="text-base font-bold text-slate-900">新しいカテゴリを追加</h3>
-      <form id="quick-category-form" class="space-y-3">
-        <div class="flex gap-2">
-          <div class="w-20">
-            <label for="quick-cat-emoji" class="block text-xs font-bold text-slate-600 mb-1">絵文字</label>
-            <input type="text" id="quick-cat-emoji" value="📌" maxlength="4"
-              class="w-full px-2 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-          </div>
-          <div class="flex-1">
-            <label for="quick-cat-name" class="block text-xs font-bold text-slate-600 mb-1">カテゴリ名</label>
-            <input type="text" id="quick-cat-name" placeholder="例：交通費、医療・美容、投資" required
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-          </div>
-        </div>
+      <div class="grid grid-cols-4 gap-2">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5">グラフ表示カラー</label>
-          <div id="cat-color-picker" class="flex items-center gap-2 flex-wrap">
-            <!-- JSで描画 -->
-          </div>
+          <label for="quick-cat-emoji" class="block text-xs font-bold text-slate-600 mb-1">絵文字</label>
+          <input type="text" id="quick-cat-emoji" value="📌" maxlength="4" class="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-center text-base">
         </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" id="btn-cancel-quick-cat" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">追加する</button>
+        <div class="col-span-3">
+          <label for="quick-cat-name" class="block text-xs font-bold text-slate-600 mb-1">カテゴリ名</label>
+          <input type="text" id="quick-cat-name" required placeholder="例：医療・美容" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
         </div>
-      </form>
-    </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1.5">カラー</label>
+        <div id="quick-cat-colors" class="flex flex-wrap gap-2"></div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-quick-cat" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">追加する</button>
+      </div>
+    </form>
   </div>
 
   <!-- =====================================================================
-       定型プリセット 追加・編集モーダル
+       プリセット登録・編集モーダル
        ===================================================================== -->
   <div id="modal-preset" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
-      <h3 id="modal-preset-title" class="text-base font-bold text-slate-900">よく使う支出プリセットを登録</h3>
-      <form id="preset-form" class="space-y-3">
-        <input type="hidden" id="preset-edit-id">
-        <div class="flex gap-2">
-          <div class="w-20">
-            <label for="preset-emoji" class="block text-xs font-bold text-slate-600 mb-1">絵文字</label>
-            <input type="text" id="preset-emoji" value="🍱" maxlength="4"
-              class="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-          </div>
-          <div class="flex-1">
-            <label for="preset-label" class="block text-xs font-bold text-slate-600 mb-1">ボタン名</label>
-            <input type="text" id="preset-label" placeholder="例：昼飯、コーヒー、ガソリン" required
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-          </div>
+    <form id="preset-form" class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-3.5 shadow-xl">
+      <h3 id="preset-modal-title" class="text-base font-bold text-slate-900">よく使う支出プリセットを登録</h3>
+      <input type="hidden" id="preset-edit-id">
+      <div class="grid grid-cols-4 gap-2">
+        <div>
+          <label for="preset-emoji" class="block text-xs font-bold text-slate-600 mb-1">絵文字</label>
+          <input type="text" id="preset-emoji" value="🍱" maxlength="4" class="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-center text-base">
         </div>
+        <div class="col-span-3">
+          <label for="preset-label" class="block text-xs font-bold text-slate-600 mb-1">ボタン名</label>
+          <input type="text" id="preset-label" required placeholder="例：昼飯" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label for="preset-amount" class="block text-xs font-bold text-slate-600 mb-1">金額（円）</label>
-          <input type="number" id="preset-amount" inputmode="numeric" min="1" placeholder="700" required
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-extrabold focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+          <input type="number" id="preset-amount" inputmode="numeric" min="1" required placeholder="700" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
         </div>
         <div>
           <label for="preset-category" class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
-          <select id="preset-category" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-            <!-- JSで動的生成 -->
-          </select>
+          <select id="preset-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
         </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label for="preset-tag" class="block text-xs font-bold text-slate-600 mb-1">タグ（任意）</label>
-          <select id="preset-tag" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-            <option value="">タグなし</option>
-          </select>
+          <select id="preset-tag" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
         </div>
         <div>
           <label for="preset-store" class="block text-xs font-bold text-slate-600 mb-1">店名・メモ（任意）</label>
-          <input type="text" id="preset-store" placeholder="例：フードウェイ（空欄ならボタン名が入ります）"
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
+          <input type="text" id="preset-store" placeholder="例：フードウェイ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
         </div>
-        <div class="flex gap-2 pt-2">
-          <button type="button" id="btn-cancel-preset" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">保存する</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-preset" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">保存する</button>
+      </div>
+    </form>
   </div>
 
   <!-- =====================================================================
-       履歴編集モーダル
-       ===================================================================== -->
-  <div id="modal-edit-exp" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-4 shadow-xl">
-      <h3 id="modal-edit-title" class="text-base font-bold text-slate-900">支出を編集</h3>
-      <form id="edit-exp-form" class="space-y-3">
-        <input type="hidden" id="edit-exp-id">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">日付</label>
-          <input type="date" id="edit-exp-date" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">金額（円）</label>
-          <input type="number" id="edit-exp-amount" inputmode="numeric" min="1" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
-        </div>
-        <div id="edit-exp-expense-fields" class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
-            <select id="edit-exp-category" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium">
-              <option value="食費">食費</option>
-              <option value="生活・日用品">生活・日用品</option>
-              <option value="趣味・交際">趣味・交際</option>
-              <option value="特別費・その他">特別費・その他</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">タグ</label>
-            <div id="edit-exp-tag-chips" class="flex flex-wrap gap-1.5">
-              <!-- JSで描画 -->
-            </div>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">店名・内容メモ</label>
-          <input type="text" id="edit-exp-store" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-        </div>
-        <div class="flex gap-2 pt-2">
-          <button type="button" id="btn-cancel-edit-exp" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">更新する</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       固定費 追加・編集モーダル
-       ===================================================================== -->
-  <div id="modal-fixed" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[400px] p-5 space-y-4 shadow-xl">
-      <h3 id="modal-fixed-title" class="text-base font-bold text-slate-900">固定費を追加</h3>
-      <form id="fixed-form" class="space-y-3">
-        <input type="hidden" id="fixed-edit-id">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">項目名</label>
-          <input type="text" id="fixed-name" placeholder="例：家賃・共益費" required
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">毎月の金額（円）</label>
-          <input type="number" id="fixed-amount" inputmode="numeric" min="1" placeholder="60000" required
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">カテゴリ</label>
-          <select id="fixed-category" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-[#1a73e8]">
-            <option value="生活・日用品">生活・日用品</option>
-            <option value="食費">食費</option>
-            <option value="趣味・交際">趣味・交際</option>
-            <option value="特別費・その他">特別費・その他</option>
-          </select>
-        </div>
-        <div class="flex gap-2 pt-2">
-          <button type="button" id="btn-cancel-fixed" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] text-white text-sm font-bold">保存する</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       画像拡大プレビューモーダル
+       添付画像拡大プレビューモーダル
        ===================================================================== -->
   <div id="modal-image" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/80 p-4">
-    <div class="relative max-w-lg w-full flex flex-col items-center">
-      <img id="modal-image-full" src="" alt="拡大画像" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl border border-white/20">
-      <button type="button" id="btn-close-image-modal" class="mt-3 px-5 py-2 rounded-full bg-white text-slate-900 text-xs font-bold shadow-lg">閉じる</button>
+    <div class="relative max-w-[92vw] max-h-[88vh] flex flex-col items-center gap-3">
+      <button type="button" id="btn-close-image-modal" class="self-end px-3 py-1.5 rounded-full bg-white text-slate-800 text-xs font-bold shadow-md hover:bg-slate-100 transition">閉じる ×</button>
+      <img id="modal-image-full" src="" alt="拡大プレビュー" class="max-w-full max-h-[78vh] rounded-xl shadow-2xl bg-white">
+    </div>
+  </div>
+
+    <!-- =====================================================================
+       データ合体（ペースト同期）モーダル
+       ===================================================================== -->
+  <div id="modal-sync-paste" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[420px] p-5 space-y-3.5 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-slate-900">📥 データを貼り付けて合体</h3>
+        <button type="button" id="btn-paste-sync-clipboard" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1a73e8] text-[11px] font-bold shrink-0 transition">
+          自動貼付
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        別端末でコピーした同期テキスト（<code class="px-1 py-0.5 bg-slate-100 rounded text-[11px]">SAKUTTO_SYNC_V1:...</code> またはJSON）を下に貼り付けてください。既存データは消えずに合体されます。
+      </p>
+      <textarea id="sync-paste-textarea" rows="5" placeholder="ここを長押し（PCはCtrl+V）して貼り付け..."
+        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1a73e8] focus:bg-white transition"></textarea>
+      <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+        <input type="checkbox" id="sync-prefer-incoming-income" class="w-4 h-4 accent-[#1a73e8] rounded">
+        <span>同じ月の給与・基準収入は貼り付けた側を優先する</span>
+      </label>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-sync-paste" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button type="button" id="btn-exec-sync-merge" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">合体する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       同期テキスト手動コピー用モーダル（自動コピー失敗時・確認用）
+       ===================================================================== -->
+  <div id="modal-sync-copy" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[420px] p-5 space-y-3.5 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">📤 同期用テキスト</h3>
+      <p id="sync-copy-summary" class="text-xs text-slate-600 leading-relaxed">
+        下の文字を全選択してコピーし、別端末へ送ってください。
+      </p>
+      <textarea id="sync-copy-textarea" rows="5" readonly
+        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1a73e8]"></textarea>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-close-sync-copy" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">閉じる</button>
+        <button type="button" id="btn-retry-sync-copy" class="flex-1 py-2.5 rounded-xl bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-bold transition">コピーする</button>
+      </div>
     </div>
   </div>
 
@@ -933,23 +974,24 @@
         display: 'standalone',
         background_color: '#f4f6f9',
         theme_color: '#1a73e8',
-        icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
-          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
-        ]
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
       };
-      const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-      document.getElementById('pwa-manifest').setAttribute('href', manifestUrl);
+      try {
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(manifestBlob));
+      } catch (e) {
+        console.warn('PWA manifest setup skipped:', e);
+      }
     })();
 
     // =========================================================================
-    // 2. 定数・初期データ・状態管理
+    // 2. 定数・localStorageキー・状態管理
     // =========================================================================
     const KEYS = {
       EXPENSES: 'sakutto_expenses_v1',
-      FIXED: 'sakutto_fixed_v1',
+      FIXED: 'sakutto_fixed_costs_v1',
       FIXED_APPLIED: 'sakutto_fixed_applied_v1',
-      INCOME: 'sakutto_income_v1',
+      INCOME: 'sakutto_monthly_income_v1',
       MONTHLY_INCOMES: 'sakutto_monthly_incomes_v1',
       TAGS: 'sakutto_tags_v1',
       CATEGORIES: 'sakutto_categories_v1',
@@ -957,13 +999,15 @@
       API_KEY: 'sakutto_gemini_api_key_v1'
     };
 
-    const DEFAULT_TAGS = ['amazon', 'フードウェイ', 'コンビニ', 'ドラッグストア', '外食'];
+    const DEFAULT_TAGS = ['amazon', 'フードウェイ', 'コンビニ', 'ドラッグストア', '外食', '飲み代'];
 
     const DEFAULT_CATEGORIES = [
       { name: '食費', color: '#1a73e8', badgeBg: 'bg-blue-50 text-[#1a73e8]', emoji: '🍽️', isDefault: true },
       { name: '生活・日用品', color: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-700', emoji: '🧻', isDefault: true },
       { name: '趣味・交際', color: '#8b5cf6', badgeBg: 'bg-violet-50 text-violet-700', emoji: '🍻', isDefault: true },
-      { name: '特別費・その他', color: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-700', emoji: '⚡', isDefault: true }
+      { name: '特別費・その他', color: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-700', emoji: '⚡', isDefault: true },
+      { name: '固定費', color: '#64748b', badgeBg: 'bg-slate-100 text-slate-700', emoji: '📌', isDefault: false },
+      { name: '嗜好品', color: '#06b6d4', badgeBg: 'bg-cyan-50 text-cyan-700', emoji: '🚬', isDefault: false }
     ];
 
     const CATEGORY_PALETTE = [
@@ -978,13 +1022,17 @@
     ];
 
     const DEFAULT_PRESETS = [
-      { id: 'preset_lunch', emoji: '🍱', label: '昼飯', amount: 700, category: '食費', tag: 'フードウェイ', store: 'フードウェイ' }
+      { id: 'preset_lunch', emoji: '🍱', label: '昼飯', amount: 700, category: '食費', tag: 'フードウェイ', store: 'フードウェイ' },
+      { id: 'preset_inishie', emoji: '🍶', label: 'いにしえ', amount: 1500, category: '趣味・交際', tag: '飲み代', store: 'いにしえ' },
+      { id: 'preset_only', emoji: '🎤', label: 'オンリー', amount: 4000, category: '趣味・交際', tag: '飲み代', store: 'オンリー' }
     ];
 
+    // 既存端末の旧固定費ID(fixed_2/fixed_3)と衝突しないよう新項目は固有IDを使用
     const DEFAULT_FIXED_COSTS = [
-      { id: 'fixed_1', name: '家賃・共益費', amount: 60000, category: '生活・日用品', enabled: true },
-      { id: 'fixed_2', name: '水道・光熱費', amount: 13000, category: '生活・日用品', enabled: true },
-      { id: 'fixed_3', name: 'スマホ・ネット', amount: 10000, category: '生活・日用品', enabled: true }
+      { id: 'fixed_1', name: '家賃・共益費', amount: 60000, category: '固定費', enabled: true },
+      { id: 'fixed_utility', name: '水道・ガス・光熱費', amount: 10000, category: '固定費', enabled: true },
+      { id: 'fixed_scholarship', name: '奨学金', amount: 13600, category: '固定費', enabled: true },
+      { id: 'fixed_insurance', name: '生命保険', amount: 9995, category: '固定費', enabled: true }
     ];
 
     const now = new Date();
@@ -1124,6 +1172,51 @@
 
         const key = localStorage.getItem(KEYS.API_KEY);
         if (key) state.apiKey = key;
+
+        // 初回アップグレード時のみ不足している初期設定項目を非破壊で自動補完
+        const seedFlagKey = 'sakutto_seed_custom_v14';
+        if (localStorage.getItem(seedFlagKey) !== '1') {
+          let seedChanged = false;
+
+          const existingCatNames = new Set(state.categories.map(c => c.name));
+          DEFAULT_CATEGORIES.forEach(cat => {
+            if (!existingCatNames.has(cat.name)) {
+              state.categories.push({ ...cat });
+              existingCatNames.add(cat.name);
+              seedChanged = true;
+            }
+          });
+
+          const prevTagLen = state.tags.length;
+          state.tags = [...new Set(['amazon', 'フードウェイ', ...state.tags, ...DEFAULT_TAGS])];
+          if (state.tags.length !== prevTagLen) seedChanged = true;
+
+          const existingPresetLabels = new Set(state.presets.map(p => p.label));
+          DEFAULT_PRESETS.forEach(p => {
+            if (!existingPresetLabels.has(p.label)) {
+              state.presets.push({ ...p });
+              existingPresetLabels.add(p.label);
+              seedChanged = true;
+            }
+          });
+
+          const existingFixedNames = new Set(state.fixedCosts.map(f => f.name));
+          DEFAULT_FIXED_COSTS.forEach(fc => {
+            if (!existingFixedNames.has(fc.name)) {
+              state.fixedCosts.push({ ...fc });
+              existingFixedNames.add(fc.name);
+              seedChanged = true;
+            }
+          });
+
+          if (seedChanged) {
+            saveCategories();
+            saveTags();
+            savePresets();
+            saveFixedCosts();
+          }
+          localStorage.setItem(seedFlagKey, '1');
+        }
       } catch (e) {
         console.error('Storage load error:', e);
       }
@@ -2182,6 +2275,7 @@
               const item = state.fixedCosts.find(f => f.id === id);
               if (item) {
                 item.enabled = chk.checked;
+                item.updatedAt = Date.now();
                 saveFixedCosts();
                 renderAll();
               }
@@ -2211,36 +2305,52 @@
     };
 
     // =========================================================================
-    // 7. モーダル制御（支出・臨時収入編集 / 固定費追加・編集 / 新規タグ）
+    // 7. モーダル制御（編集・固定費・カテゴリ・タグ・プリセット）
     // =========================================================================
-    const openEditExpenseModal = (id) => {
-      const item = state.expenses.find(e => e.id === id);
-      if (!item) return;
-      const isInc = item.type === 'income';
-      document.getElementById('modal-edit-title').textContent = isInc ? '臨時収入を編集' : '支出を編集';
-      document.getElementById('edit-exp-expense-fields').classList.toggle('hidden', isInc);
-
-      document.getElementById('edit-exp-id').value = item.id;
-      document.getElementById('edit-exp-date').value = item.date;
-      document.getElementById('edit-exp-amount').value = item.amount;
-      document.getElementById('edit-exp-category').value = item.category || '食費';
-      document.getElementById('edit-exp-store').value = item.store || '';
-      state.editSelectedTag = item.tag || '';
-      renderEditModalTags();
-
-      const m = document.getElementById('modal-edit-exp');
+    const showModalEl = (id) => {
+      const m = document.getElementById(id);
+      if (!m) return;
       m.classList.remove('hidden');
       m.classList.add('flex');
     };
 
-    const closeEditExpenseModal = () => {
-      const m = document.getElementById('modal-edit-exp');
+    const hideModalEl = (id) => {
+      const m = document.getElementById(id);
+      if (!m) return;
       m.classList.add('hidden');
       m.classList.remove('flex');
     };
 
+    const openEditExpenseModal = (id) => {
+      const item = state.expenses.find(e => e.id === id);
+      if (!item) return;
+      syncCategorySelectOptions();
+      const isInc = item.type === 'income';
+      document.getElementById('edit-exp-modal-title').textContent = isInc ? '臨時収入を編集' : '記録を編集';
+      document.getElementById('edit-exp-id').value = item.id;
+      document.getElementById('edit-exp-date').value = item.date || getDateOffsetStr(0);
+      document.getElementById('edit-exp-amount').value = Number(item.amount) || '';
+      document.getElementById('edit-exp-store').value = item.store || '';
+      document.getElementById('edit-exp-cat-group').classList.toggle('hidden', isInc);
+      document.getElementById('edit-exp-tag-group').classList.toggle('hidden', isInc);
+      if (!isInc) {
+        const catSel = document.getElementById('edit-exp-category');
+        if ([...catSel.options].some(o => o.value === item.category)) {
+          catSel.value = item.category;
+        }
+        state.editSelectedTag = item.tag || '';
+        renderEditModalTags();
+      }
+      showModalEl('modal-edit-exp');
+    };
+
+    const closeEditExpenseModal = () => {
+      hideModalEl('modal-edit-exp');
+    };
+
     const openFixedModal = (editId = '') => {
-      const titleEl = document.getElementById('modal-fixed-title');
+      syncCategorySelectOptions();
+      const titleEl = document.getElementById('fixed-modal-title');
       const idEl = document.getElementById('fixed-edit-id');
       const nameEl = document.getElementById('fixed-name');
       const amtEl = document.getElementById('fixed-amount');
@@ -2251,55 +2361,53 @@
         if (!fc) return;
         titleEl.textContent = '固定費を編集';
         idEl.value = fc.id;
-        nameEl.value = fc.name;
-        amtEl.value = fc.amount;
-        catEl.value = fc.category;
+        nameEl.value = fc.name || '';
+        amtEl.value = Number(fc.amount) || '';
+        if ([...catEl.options].some(o => o.value === fc.category)) {
+          catEl.value = fc.category;
+        }
       } else {
         titleEl.textContent = '固定費を追加';
         idEl.value = '';
         nameEl.value = '';
         amtEl.value = '';
-        catEl.value = '生活・日用品';
+        catEl.value = state.categories.some(c => c.name === '生活・日用品')
+          ? '生活・日用品'
+          : (state.categories[0]?.name || '');
       }
-
-      const m = document.getElementById('modal-fixed');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      showModalEl('modal-fixed');
+      setTimeout(() => nameEl.focus(), 60);
     };
 
     const closeFixedModal = () => {
-      const m = document.getElementById('modal-fixed');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      hideModalEl('modal-fixed');
     };
 
     const openQuickTagModal = () => {
-      const m = document.getElementById('modal-add-tag');
-      document.getElementById('quick-tag-input').value = '';
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      setTimeout(() => document.getElementById('quick-tag-input').focus(), 50);
+      const inp = document.getElementById('quick-tag-input');
+      inp.value = '';
+      showModalEl('modal-add-tag');
+      setTimeout(() => inp.focus(), 60);
     };
 
     const closeQuickTagModal = () => {
-      const m = document.getElementById('modal-add-tag');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      hideModalEl('modal-add-tag');
     };
 
-    const renderCategoryColorPicker = () => {
-      const container = document.getElementById('cat-color-picker');
+    const renderQuickCategoryColors = () => {
+      const container = document.getElementById('quick-cat-colors');
       if (!container) return;
       container.innerHTML = '';
-      CATEGORY_PALETTE.forEach((p, idx) => {
-        const isSel = state.newCatColorIdx === idx;
+      CATEGORY_PALETTE.forEach((pal, idx) => {
+        const isSelected = state.newCatColorIdx === idx;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `w-7 h-7 rounded-full transition ${isSel ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}`;
-        btn.style.backgroundColor = p.color;
+        btn.className = `w-7 h-7 rounded-full transition ${isSelected ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}`;
+        btn.style.backgroundColor = pal.color;
+        btn.setAttribute('aria-label', `カラー ${idx + 1}`);
         btn.addEventListener('click', () => {
           state.newCatColorIdx = idx;
-          renderCategoryColorPicker();
+          renderQuickCategoryColors();
         });
         container.appendChild(btn);
       });
@@ -2307,28 +2415,24 @@
 
     const openQuickCategoryModal = () => {
       document.getElementById('quick-cat-emoji').value = '📌';
-      document.getElementById('quick-cat-name').value = '';
-      state.newCatColorIdx = state.categories.length % CATEGORY_PALETTE.length;
-      renderCategoryColorPicker();
-      const m = document.getElementById('modal-add-category');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      setTimeout(() => document.getElementById('quick-cat-name').focus(), 50);
+      const nameEl = document.getElementById('quick-cat-name');
+      nameEl.value = '';
+      renderQuickCategoryColors();
+      showModalEl('modal-add-category');
+      setTimeout(() => nameEl.focus(), 60);
     };
 
     const closeQuickCategoryModal = () => {
-      const m = document.getElementById('modal-add-category');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      hideModalEl('modal-add-category');
     };
 
     const openPresetModal = (editId = '') => {
       syncCategorySelectOptions();
       const tagSel = document.getElementById('preset-tag');
-      tagSel.innerHTML = '<option value="">タグなし</option>' +
+      tagSel.innerHTML = '<option value="">なし</option>' +
         state.tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
 
-      const titleEl = document.getElementById('modal-preset-title');
+      const titleEl = document.getElementById('preset-modal-title');
       const idEl = document.getElementById('preset-edit-id');
       const emojiEl = document.getElementById('preset-emoji');
       const labelEl = document.getElementById('preset-label');
@@ -2342,9 +2446,11 @@
         titleEl.textContent = 'プリセットを編集';
         idEl.value = p.id;
         emojiEl.value = p.emoji || '⚡';
-        labelEl.value = p.label;
-        amtEl.value = p.amount;
-        catEl.value = p.category;
+        labelEl.value = p.label || '';
+        amtEl.value = Number(p.amount) || '';
+        if ([...catEl.options].some(o => o.value === p.category)) {
+          catEl.value = p.category;
+        }
         tagSel.value = p.tag || '';
         storeEl.value = p.store || '';
       } else {
@@ -2353,26 +2459,307 @@
         emojiEl.value = '🍱';
         labelEl.value = '';
         amtEl.value = '';
-        catEl.value = state.selectedCategory || state.categories[0]?.name || '食費';
+        catEl.value = state.selectedCategory || (state.categories[0]?.name || '');
         tagSel.value = state.selectedTag || '';
         storeEl.value = '';
       }
-
-      const m = document.getElementById('modal-preset');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      setTimeout(() => labelEl.focus(), 50);
+      showModalEl('modal-preset');
+      setTimeout(() => labelEl.focus(), 60);
     };
 
     const closePresetModal = () => {
-      const m = document.getElementById('modal-preset');
+      hideModalEl('modal-preset');
+    };
+
+    // =========================================================================
+    // 8. エクスポート・インポート・コピペ合体同期・サンプルデータ
+    // =========================================================================
+    const SYNC_PREFIX = 'SAKUTTO_SYNC_V1:';
+
+    // 同期・バックアップ共通のデータ構造を生成（セキュリティ上APIキーは除外）
+    const buildSyncPayload = () => ({
+      version: '1.4',
+      exportedAt: new Date().toISOString(),
+      expenses: state.expenses,
+      fixedCosts: state.fixedCosts,
+      fixedAppliedLog: state.fixedAppliedLog,
+      monthlyIncome: state.monthlyIncome,
+      monthlyIncomes: state.monthlyIncomes,
+      categories: state.categories,
+      presets: state.presets,
+      tags: state.tags
+    });
+
+    // UTF-8（日本語・絵文字対応）で改行なしの同期テキストへ変換
+    const encodeSyncString = (obj) => {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return SYNC_PREFIX + btoa(bin);
+    };
+
+    // 同期テキスト（余計な文章・改行混入OK）または生JSONを解析
+    const decodeSyncString = (raw) => {
+      const text = (raw || '').trim();
+      if (!text) throw new Error('EMPTY');
+      const compact = text.replace(/\s+/g, '');
+      const match = compact.match(/SAKUTTO_SYNC_V1:([A-Za-z0-9+/=]+)/);
+      if (match) {
+        const bin = atob(match[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
+      }
+      return JSON.parse(text);
+    };
+
+    // iFrame・スマホブラウザ制限に強いクリップボードコピー処理
+    const copyTextReliable = (text) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    };
+
+    // 既存データと受信データを重複排除しつつ合体（マージ）する
+    const mergeSyncData = (incoming, preferIncomingIncome = false) => {
+      const stats = {
+        expensesAdded: 0,
+        expensesUpdated: 0,
+        catsAdded: 0,
+        tagsAdded: 0,
+        presetsAdded: 0,
+        presetsUpdated: 0,
+        fixedAdded: 0,
+        incomesMerged: 0
+      };
+
+      // 1. カテゴリ合体（カテゴリ名で重複チェック）
+      if (Array.isArray(incoming.categories)) {
+        const existingCatNames = new Set(state.categories.map(c => c.name));
+        incoming.categories.forEach(cat => {
+          if (cat && cat.name && !existingCatNames.has(cat.name)) {
+            state.categories.push({
+              name: String(cat.name),
+              color: cat.color || '#64748b',
+              badgeBg: cat.badgeBg || 'bg-slate-100 text-slate-700',
+              emoji: cat.emoji || '📌',
+              isDefault: Boolean(cat.isDefault)
+            });
+            existingCatNames.add(cat.name);
+            stats.catsAdded++;
+          }
+        });
+      }
+
+      // 2. タグ合体（和集合・固定タグ保護）
+      if (Array.isArray(incoming.tags)) {
+        const beforeCount = state.tags.length;
+        state.tags = [...new Set(['amazon', 'フードウェイ', ...state.tags, ...incoming.tags.map(t => String(t).trim()).filter(Boolean)])];
+        stats.tagsAdded = Math.max(0, state.tags.length - beforeCount);
+      }
+
+      // 3. プリセット合体（ID一致なら更新時刻で判定、別IDなら内容重複を回避）
+      if (Array.isArray(incoming.presets)) {
+        const presetById = new Map(state.presets.map(p => [p.id, p]));
+        const presetSigs = new Set(state.presets.map(p => `${p.label}|${p.amount}|${p.category}|${p.tag || ''}`));
+        incoming.presets.forEach(p => {
+          if (!p || !p.label) return;
+          if (p.id && presetById.has(p.id)) {
+            const cur = presetById.get(p.id);
+            if (Number(p.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+              Object.assign(cur, p);
+              stats.presetsUpdated++;
+            }
+            return;
+          }
+          const sig = `${p.label}|${p.amount}|${p.category}|${p.tag || ''}`;
+          if (!presetSigs.has(sig)) {
+            const newPreset = {
+              ...p,
+              id: p.id || `preset_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+            };
+            state.presets.push(newPreset);
+            presetSigs.add(sig);
+            presetById.set(newPreset.id, newPreset);
+            stats.presetsAdded++;
+          }
+        });
+      }
+
+      // 4. 固定費テンプレート合体
+      if (Array.isArray(incoming.fixedCosts)) {
+        const fixedById = new Map(state.fixedCosts.map(f => [f.id, f]));
+        const fixedSigs = new Set(state.fixedCosts.map(f => `${f.name}|${f.amount}|${f.category}`));
+        incoming.fixedCosts.forEach(fc => {
+          if (!fc || !fc.name) return;
+          if (fc.id && fixedById.has(fc.id)) {
+            const cur = fixedById.get(fc.id);
+            if (Number(fc.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+              Object.assign(cur, fc);
+            }
+            return;
+          }
+          const sig = `${fc.name}|${fc.amount}|${fc.category}`;
+          if (!fixedSigs.has(sig)) {
+            const newFc = {
+              ...fc,
+              id: fc.id || `fixed_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+            };
+            state.fixedCosts.push(newFc);
+            fixedSigs.add(sig);
+            fixedById.set(newFc.id, newFc);
+            stats.fixedAdded++;
+          }
+        });
+      }
+
+      // 5. 固定費計上ログ合体（月ごとに和集合）
+      if (incoming.fixedAppliedLog && typeof incoming.fixedAppliedLog === 'object') {
+        Object.entries(incoming.fixedAppliedLog).forEach(([mk, ids]) => {
+          if (!Array.isArray(ids)) return;
+          const curIds = Array.isArray(state.fixedAppliedLog[mk]) ? state.fixedAppliedLog[mk] : [];
+          state.fixedAppliedLog[mk] = [...new Set([...curIds, ...ids])];
+        });
+      }
+
+      // 6. 支出・臨時収入履歴合体（固定費は「年月×fixedId」で2重計上を防止）
+      if (Array.isArray(incoming.expenses)) {
+        const getDedupKey = (e) => {
+          if (e.isFixed) {
+            const ym = String(e.date || '').slice(0, 7);
+            const fid = e.fixedId || `${e.store || ''}_${e.amount || 0}`;
+            return `fixed|${ym}|${fid}`;
+          }
+          return `id|${e.id}`;
+        };
+
+        const mapByKey = new Map();
+        state.expenses.forEach(e => {
+          if (e && (e.id || e.isFixed)) {
+            mapByKey.set(getDedupKey(e), e);
+          }
+        });
+
+        incoming.expenses.forEach(inc => {
+          if (!inc || (!inc.id && !inc.isFixed)) return;
+          const key = getDedupKey(inc);
+          if (!mapByKey.has(key)) {
+            const cloned = { ...inc };
+            state.expenses.push(cloned);
+            mapByKey.set(key, cloned);
+            stats.expensesAdded++;
+          } else {
+            const cur = mapByKey.get(key);
+            const curU = Number(cur.updatedAt || 0);
+            const incU = Number(inc.updatedAt || 0);
+            const shouldReplace = (incU !== curU)
+              ? (incU > curU)
+              : (!inc.isFixed && !cur.isFixed && Number(inc.createdAt || 0) > Number(cur.createdAt || 0));
+            if (shouldReplace) {
+              Object.assign(cur, inc);
+              stats.expensesUpdated++;
+            }
+          }
+        });
+      }
+
+      // 7. 月別給与合体（未入力の月を自動補完、チェック時のみ既存月も上書き）
+      if (incoming.monthlyIncomes && typeof incoming.monthlyIncomes === 'object') {
+        Object.entries(incoming.monthlyIncomes).forEach(([mk, val]) => {
+          if (val === '' || val === null || val === undefined) return;
+          const hasLocal = Object.prototype.hasOwnProperty.call(state.monthlyIncomes, mk) &&
+            state.monthlyIncomes[mk] !== '' && state.monthlyIncomes[mk] !== null;
+          if (!hasLocal || (preferIncomingIncome && Number(state.monthlyIncomes[mk]) !== Number(val))) {
+            state.monthlyIncomes[mk] = Math.max(0, Number(val) || 0);
+            stats.incomesMerged++;
+          }
+        });
+      }
+
+      // 8. 基準の手取り収入
+      if (typeof incoming.monthlyIncome === 'number' && preferIncomingIncome) {
+        state.monthlyIncome = Math.max(0, incoming.monthlyIncome);
+        localStorage.setItem(KEYS.INCOME, String(state.monthlyIncome));
+      }
+
+      if (!state.categories.some(c => c.name === state.selectedCategory)) {
+        state.selectedCategory = state.categories[0]?.name || '食費';
+      }
+
+      saveExpenses();
+      saveFixedCosts();
+      saveFixedApplied();
+      saveMonthlyIncomes();
+      saveTags();
+      saveCategories();
+      savePresets();
+      renderAll();
+
+      return stats;
+    };
+
+    const getSyncSummaryText = () => {
+      return `支出・収入 ${state.expenses.length}件 ／ カテゴリ ${state.categories.length}個 ／ タグ ${state.tags.length}個 ／ プリセット ${state.presets.length}個`;
+    };
+
+    const openSyncPasteModal = () => {
+      document.getElementById('sync-paste-textarea').value = '';
+      document.getElementById('sync-prefer-incoming-income').checked = false;
+      const m = document.getElementById('modal-sync-paste');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('sync-paste-textarea').focus(), 60);
+    };
+
+    const closeSyncPasteModal = () => {
+      const m = document.getElementById('modal-sync-paste');
       m.classList.add('hidden');
       m.classList.remove('flex');
     };
 
-    // =========================================================================
-    // 8. エクスポート・インポート・サンプルデータ
-    // =========================================================================
+    const openSyncCopyModal = (syncText) => {
+      const ta = document.getElementById('sync-copy-textarea');
+      ta.value = syncText;
+      document.getElementById('sync-copy-summary').textContent =
+        `現在のデータ（${getSyncSummaryText()}）です。全選択してコピーし、別端末へ送ってください。`;
+      const m = document.getElementById('modal-sync-copy');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+      }, 60);
+    };
+
+    const closeSyncCopyModal = () => {
+      const m = document.getElementById('modal-sync-copy');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
     const exportCSV = () => {
       if (state.expenses.length === 0) {
         showToast('出力するデータがありません');
@@ -2408,18 +2795,7 @@
     };
 
     const exportJSON = () => {
-      const payload = {
-        version: '1.2',
-        exportedAt: new Date().toISOString(),
-        expenses: state.expenses,
-        fixedCosts: state.fixedCosts,
-        fixedAppliedLog: state.fixedAppliedLog,
-        monthlyIncome: state.monthlyIncome,
-        monthlyIncomes: state.monthlyIncomes,
-        categories: state.categories,
-        presets: state.presets,
-        tags: state.tags
-      };
+      const payload = buildSyncPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2639,6 +3015,7 @@
             p.category = category;
             p.tag = tag;
             p.store = store;
+            p.updatedAt = Date.now();
           }
         } else {
           state.presets.push({
@@ -2824,6 +3201,7 @@
             item.category = document.getElementById('edit-exp-category').value;
             item.tag = state.editSelectedTag || '';
           }
+          item.updatedAt = Date.now();
           saveExpenses();
         }
         closeEditExpenseModal();
@@ -2880,6 +3258,7 @@
             fc.name = name;
             fc.amount = amount;
             fc.category = category;
+            fc.updatedAt = Date.now();
           }
         } else {
           state.fixedCosts.push({
@@ -2887,16 +3266,19 @@
             name,
             amount,
             category,
-            enabled: true
+            enabled: true,
+            updatedAt: Date.now()
           });
         }
+
         saveFixedCosts();
+        ensureFixedCostsForMonth(state.year, state.month);
         closeFixedModal();
         renderAll();
-        showToast('固定費を保存しました');
+        showToast(editId ? '固定費を更新しました' : '固定費を追加しました');
       });
 
-      // 設定タブ：APIキー管理
+      // 設定タブ：Gemini APIキー管理
       document.getElementById('btn-toggle-key').addEventListener('click', () => {
         const inp = document.getElementById('setting-api-key');
         const btn = document.getElementById('btn-toggle-key');
@@ -2911,23 +3293,120 @@
 
       document.getElementById('btn-save-key').addEventListener('click', () => {
         const val = document.getElementById('setting-api-key').value.trim();
-        state.apiKey = val;
-        if (val) {
-          localStorage.setItem(KEYS.API_KEY, val);
-          showToast('APIキーを保存し、AI高精度モードを有効化しました');
-        } else {
-          localStorage.removeItem(KEYS.API_KEY);
-          showToast('ローカルOCRモードに切り替えました');
+        if (!val) {
+          showToast('APIキーを入力してください');
+          return;
         }
+        state.apiKey = val;
+        localStorage.setItem(KEYS.API_KEY, val);
         updateModeBadges();
+        showToast('APIキーを保存しました（AI高精度モード有効）');
       });
 
       document.getElementById('btn-delete-key').addEventListener('click', () => {
         state.apiKey = '';
-        document.getElementById('setting-api-key').value = '';
         localStorage.removeItem(KEYS.API_KEY);
+        document.getElementById('setting-api-key').value = '';
         updateModeBadges();
-        showToast('APIキーを削除しました');
+        showToast('APIキーを削除しました（ローカルOCRモード）');
+      });
+
+      // 設定タブ：PC・スマホ コピペ合体同期
+      document.getElementById('btn-sync-copy').addEventListener('click', () => {
+        try {
+          const syncText = encodeSyncString(buildSyncPayload());
+          if (copyTextReliable(syncText)) {
+            showToast(`コピー完了（${getSyncSummaryText()}）`);
+          } else {
+            openSyncCopyModal(syncText);
+            showToast('自動コピーできないため、表示した枠からコピーしてください');
+          }
+        } catch (err) {
+          console.error('Sync copy error:', err);
+          showToast('同期データの作成に失敗しました');
+        }
+      });
+
+      document.getElementById('btn-sync-show-code').addEventListener('click', () => {
+        try {
+          const syncText = encodeSyncString(buildSyncPayload());
+          openSyncCopyModal(syncText);
+        } catch (err) {
+          showToast('同期データの作成に失敗しました');
+        }
+      });
+
+      document.getElementById('sync-copy-textarea').addEventListener('click', (e) => {
+        e.target.select();
+        e.target.setSelectionRange(0, e.target.value.length);
+      });
+      document.getElementById('btn-close-sync-copy').addEventListener('click', closeSyncCopyModal);
+      document.getElementById('btn-retry-sync-copy').addEventListener('click', () => {
+        const text = document.getElementById('sync-copy-textarea').value;
+        if (copyTextReliable(text)) {
+          showToast('同期テキストをコピーしました！');
+          closeSyncCopyModal();
+        } else {
+          const ta = document.getElementById('sync-copy-textarea');
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          showToast('選択状態にしました。長押し/Ctrl+Cでコピーしてください');
+        }
+      });
+
+      document.getElementById('btn-sync-open-paste').addEventListener('click', openSyncPasteModal);
+      document.getElementById('btn-cancel-sync-paste').addEventListener('click', closeSyncPasteModal);
+
+      document.getElementById('btn-paste-sync-clipboard').addEventListener('click', async () => {
+        const ta = document.getElementById('sync-paste-textarea');
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.readText) {
+            throw new Error('NO_CLIPBOARD_API');
+          }
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            ta.value = text;
+            showToast('クリップボードから貼り付けました');
+          } else {
+            showToast('クリップボードが空でした');
+          }
+        } catch (err) {
+          ta.focus();
+          showToast('下の枠を長押し（PCはCtrl+V）して貼り付けてください');
+        }
+      });
+
+      document.getElementById('btn-exec-sync-merge').addEventListener('click', () => {
+        const raw = document.getElementById('sync-paste-textarea').value;
+        const preferIncome = document.getElementById('sync-prefer-incoming-income').checked;
+        try {
+          const parsed = decodeSyncString(raw);
+          if (!parsed || typeof parsed !== 'object') {
+            throw new Error('INVALID_FORMAT');
+          }
+          const s = mergeSyncData(parsed, preferIncome);
+          closeSyncPasteModal();
+
+          const parts = [];
+          if (s.expensesAdded > 0) parts.push(`記録+${s.expensesAdded}`);
+          if (s.expensesUpdated > 0) parts.push(`更新${s.expensesUpdated}`);
+          if (s.catsAdded > 0) parts.push(`カテゴリ+${s.catsAdded}`);
+          if (s.tagsAdded > 0) parts.push(`タグ+${s.tagsAdded}`);
+          if (s.presetsAdded > 0) parts.push(`プリセット+${s.presetsAdded}`);
+          if (s.presetsUpdated > 0) parts.push(`プリセット更新${s.presetsUpdated}`);
+          if (s.fixedAdded > 0) parts.push(`固定費+${s.fixedAdded}`);
+          if (s.incomesMerged > 0) parts.push(`月給与${s.incomesMerged}ヶ月分`);
+
+          if (parts.length > 0) {
+            showToast(`合体完了！ ${parts.join(' / ')}`);
+          } else {
+            showToast('新しいデータはありませんでした（すでに最新です）');
+          }
+        } catch (err) {
+          console.error('Sync merge error:', err);
+          showToast('同期テキストを読み取れませんでした。全文を貼り付け直してください');
+        }
       });
 
       // 設定タブ：CSV / JSON / サンプル / 初期化
@@ -3028,6 +3507,8 @@
         ['modal-add-category', closeQuickCategoryModal],
         ['modal-preset', closePresetModal],
         ['modal-confirm', closeConfirm],
+        ['modal-sync-paste', closeSyncPasteModal],
+        ['modal-sync-copy', closeSyncCopyModal],
         ['modal-image', () => {
           const m = document.getElementById('modal-image');
           m.classList.add('hidden');
